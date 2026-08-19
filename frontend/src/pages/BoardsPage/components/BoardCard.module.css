@@ -1,0 +1,54 @@
+.BoardCard {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.BoardCard:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-alt);
+}
+
+.Head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.Name {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.State {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.active {
+  background: var(--color-success);
+  color: #fff;
+}
+
+.locked {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.Counters {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}

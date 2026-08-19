@@ -1,0 +1,10 @@
+app:
+  security:
+    jwt:
+      secret-key: "clave-de-test-hs256-no-usar-en-produccion-1234567890abcdef"
+
+spring:
+  mail:
+    password: "dummy-mail-password-para-tests"
+  config:
+    import: "optional:file:../.env[.properties]"

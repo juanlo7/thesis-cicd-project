@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>es.umu.fium.pds</groupId>
+        <artifactId>flow-board-root</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>flow-board-frontend</artifactId>
+    <packaging>jar</packaging>
+    <name>FlowBoard Frontend</name>
+    <description>Interfaz web React de FlowBoard, empaquetada como recurso estatico del backend</description>
+
+    <properties>
+        <!--
+            La version de Node se fija aqui de forma explicita y NO se hereda del entorno: el
+            plugin la descarga, de modo que el build es reproducible en cualquier maquina y en
+            el pipeline sin depender de la instalacion local del desarrollador.
+        -->
+        <node.version>v22.14.0</node.version>
+        <!--
+            Permite saltarse la instalacion de Node y el build de Vite:
+                mvn -pl api -am test -Dfrontend.skip=true
+            Util para el bucle rapido de pruebas del backend y para la etapa de test del pipeline,
+            que no necesita los estaticos compilados. En `package` NUNCA debe activarse: el
+            artefacto quedaria sin interfaz.
+        -->
+        <frontend.skip>false</frontend.skip>
+        <frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>
+
+        <!-- SonarQube analiza src/; node_modules y la salida de build quedan fuera. -->
+        <sonar.sources>src</sonar.sources>
+        <sonar.exclusions>node_modules/**,target/**,dist/**</sonar.exclusions>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin.version}</version>
+                <configuration>
+                    <installDirectory>${project.basedir}</installDirectory>
+                    <skip>${frontend.skip}</skip>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install-node-and-npm</id>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <nodeVersion>${node.version}</nodeVersion>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-ci</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <!-- ci (no install): instala exactamente lo fijado en package-lock.json -->
+                            <arguments>ci --no-audit --no-fund</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-run-build</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <!--
+                                `npm run build` encadena el chequeo de tipos y `vite build`: un error de tipos
+                                rompe el build de Maven, no solo el del IDE.
+                                Vite escribe en target/classes/META-INF/resources, que es la ruta
+                                que Spring Boot sirve por defecto desde el classpath.
+                            -->
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

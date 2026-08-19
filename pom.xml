@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>es.umu.fium.pds</groupId>
+    <artifactId>flow-board-root</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>FlowBoard Root</name>
+    <description>FlowBoard Project Root</description>
+
+    <!--
+        El módulo `client` (JavaFX) queda fuera del build por defecto: se conserva en disco como
+        referencia funcional durante el refactor a React, pero no se compila en el pipeline ni se
+        analiza con SonarQube. Para compilarlo puntualmente: ./mvnw -Pclient ...
+        El orden del reactor entre `frontend` y `api` no depende de este listado: `api` declara una
+        dependencia sobre `flow-board-frontend`, y esa arista del grafo garantiza la secuencia.
+    -->
+    <modules>
+        <module>frontend</module>
+        <module>api</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <sonar.exclusions>
+            client/**,
+            **/node_modules/**,
+            **/dist/**,
+            **/target/**,
+            api/src/main/resources/static/**
+        </sonar.exclusions>
+    </properties>
+
+    <profiles>
+        <profile>
+            <id>client</id>
+            <modules>
+                <module>client</module>
+            </modules>
+        </profile>
+    </profiles>
+</project>

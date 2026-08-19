@@ -1,0 +1,99 @@
+package es.umu.fium.pds.flowboard.adapters.rest;
+
+import es.umu.fium.pds.flowboard.adapters.rest.dto.response.shared.ApiErrorResponseDTO;
+import es.umu.fium.pds.flowboard.domain.exceptions.*;
+import es.umu.fium.pds.flowboard.domain.model.board.BoardId;
+import es.umu.fium.pds.flowboard.domain.model.board.card.CardId;
+import es.umu.fium.pds.flowboard.domain.model.board.card.CheckItemId;
+import es.umu.fium.pds.flowboard.domain.model.board.card.SubTaskId;
+import es.umu.fium.pds.flowboard.domain.model.board.cardlist.CardListId;
+import es.umu.fium.pds.flowboard.domain.model.board.tag.TagId;
+import es.umu.fium.pds.flowboard.domain.model.user.UserId;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.Instant;
+
+@RestControllerAdvice
+public class BoardRestExceptionHandler {
+    @ExceptionHandler({
+            BoardNotFoundException.class,
+            CardNotFoundException.class,
+            CardListNotFoundException.class,
+            TagNotFoundException.class
+    })
+    public ResponseEntity<ApiErrorResponseDTO> handleNotFound(RuntimeException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.NOT_FOUND.value(),
+                        HttpStatus.NOT_FOUND.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler({
+            BoardLockedException.class,
+            IllegalArgumentException.class,
+            IllegalStateException.class,
+            BoardId.BoardIdException.class,
+            CardId.CardIdException.class,
+            CardListId.CardListIdException.class,
+            TagId.TagIdException.class,
+            SubTaskId.SubTaskIdException.class,
+            CheckItemId.CheckItemIdException.class,
+            UserId.UserIdException.class
+    })
+    public ResponseEntity<ApiErrorResponseDTO> handleBadRequest(RuntimeException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.BAD_REQUEST.value(),
+                        HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(SecurityException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleForbidden(SecurityException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.FORBIDDEN.value(),
+                        HttpStatus.FORBIDDEN.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleUnexpected(Exception ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                        HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleUnexpected(RuntimeException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                        HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+
+}

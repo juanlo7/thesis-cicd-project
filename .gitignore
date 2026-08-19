@@ -1,0 +1,40 @@
+# --- Build output ---
+target/
+build/
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- Frontend ---
+node_modules/
+dist/
+frontend/node/
+.vite/
+*.tsbuildinfo
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Local database (SQLite, generada por Hibernate) ---
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# --- IDE ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Logs ---
+*.log

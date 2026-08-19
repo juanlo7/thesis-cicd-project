@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="CENTER" prefWidth="500.0" spacing="20.0"
+      style="-fx-background-color: linear-gradient(to bottom right, #2c3e50, #000000); -fx-border-color: #6a11cb; -fx-border-width: 2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 25;"
+      xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.umu.fium.pds.flowboard.client.controller.modal.ControladorModalTableroFX">
+    <children>
+        <Label style="-fx-text-fill: white;" text="Configurar Nuevo Tablero">
+            <font>
+                <Font name="System Bold" size="22.0"/>
+            </font>
+        </Label>
+
+        <GridPane hgap="15.0" maxWidth="450.0" vgap="15.0">
+            <children>
+                <Label style="-fx-text-fill: #bdc3c7;" text="Nombre del Tablero:" GridPane.columnIndex="0"
+                       GridPane.rowIndex="0"/>
+                <TextField fx:id="txtName" promptText="Ej: Mis tareas"
+                           style="-fx-background-color: rgba(255,255,255,0.08); -fx-text-fill: #ecf0f1; -fx-prompt-text-fill: #95a5a6; -fx-background-radius: 12; -fx-border-color: #3a4a5c; -fx-border-radius: 12; -fx-padding: 8;"
+                           GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+                <Label style="-fx-text-fill: #bdc3c7;" text="Lista Inicial:" GridPane.columnIndex="0"
+                       GridPane.rowIndex="1"/>
+                <TextField fx:id="txtDefaultListTitle" promptText="Ej: Por hacer"
+                           style="-fx-background-color: rgba(255,255,255,0.08); -fx-text-fill: #ecf0f1; -fx-prompt-text-fill: #95a5a6; -fx-background-radius: 12; -fx-border-color: #3a4a5c; -fx-border-radius: 12; -fx-padding: 8;"
+                           GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                <Label style="-fx-text-fill: #bdc3c7;" text="Límite Lista Inicial:" GridPane.columnIndex="0"
+                       GridPane.rowIndex="2"/>
+                <TextField fx:id="txtDefaultMaxSize" promptText="Ej: 50"
+                           style="-fx-background-color: rgba(255,255,255,0.08); -fx-text-fill: #ecf0f1; -fx-prompt-text-fill: #95a5a6; -fx-background-radius: 12; -fx-border-color: #3a4a5c; -fx-border-radius: 12; -fx-padding: 8;"
+                           GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+
+                <Label style="-fx-text-fill: #bdc3c7;" text="Lista de Finalizados:" GridPane.columnIndex="0"
+                       GridPane.rowIndex="3"/>
+                <TextField fx:id="txtFinishedListTitle" promptText="Ej: Finalizadas"
+                           style="-fx-background-color: rgba(255,255,255,0.08); -fx-text-fill: #ecf0f1; -fx-prompt-text-fill: #95a5a6; -fx-background-radius: 12; -fx-border-color: #3a4a5c; -fx-border-radius: 12; -fx-padding: 8;"
+                           GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+
+                <Label style="-fx-text-fill: #bdc3c7;" text="Límite Finalizados:" GridPane.columnIndex="0"
+                       GridPane.rowIndex="4"/>
+                <TextField fx:id="txtFinishedMaxSize" promptText="Ej: 20"
+                           style="-fx-background-color: rgba(255,255,255,0.08); -fx-text-fill: #ecf0f1; -fx-prompt-text-fill: #95a5a6; -fx-background-radius: 12; -fx-border-color: #3a4a5c; -fx-border-radius: 12; -fx-padding: 8;"
+                           GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+            </children>
+            <columnConstraints>
+                <ColumnConstraints/>
+                <ColumnConstraints/>
+            </columnConstraints>
+            <rowConstraints>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+                <RowConstraints/>
+            </rowConstraints>
+        </GridPane>
+
+        <HBox alignment="CENTER" spacing="15.0" style="-fx-padding: 10 0 0 0;">
+            <children>
+                <Button fx:id="btnCancelar" mnemonicParsing="false" onAction="#handleCancelar"
+                        style="-fx-background-color: transparent; -fx-text-fill: white; -fx-border-color: #bdc3c7; -fx-border-radius: 20; -fx-cursor: hand; -fx-padding: 8 20;"
+                        text="Cancelar"/>
+
+                <Button fx:id="btnCrear" mnemonicParsing="false" onAction="#handleConfirmarCreacion"
+                        style="-fx-background-color: linear-gradient(to right, #6a11cb, #2575fc); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 20; -fx-cursor: hand; -fx-padding: 8 25;"
+                        text="Crear Proyecto"/>
+            </children>
+        </HBox>
+    </children>
+</VBox>
