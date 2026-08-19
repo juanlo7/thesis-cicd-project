@@ -1,0 +1,118 @@
+.Section {
+  margin-bottom: 18px;
+}
+
+.SectionTitle {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.Meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.Badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pending {
+  background: var(--color-warning);
+  color: #111;
+}
+
+.done {
+  background: var(--color-success);
+  color: #fff;
+}
+
+.type {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.Description {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  overflow-wrap: anywhere;
+}
+
+.Tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.Item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+}
+
+.Item + .Item {
+  margin-top: 6px;
+}
+
+.ItemBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.ItemName {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.ItemDone {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.ItemDescription {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ItemActions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.AddRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: flex-start;
+}
+
+.AddRow input {
+  flex: 1;
+}
+
+.Empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,86 @@
+.AuthLayout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.Panel {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.Brand {
+  margin: 0 0 4px;
+  font-size: 26px;
+  color: var(--color-accent);
+}
+
+.Title {
+  margin: 0 0 20px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.Field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.Field label {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.Field input {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+.Field input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.Submit {
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.Submit:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.Footer {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.Footer a {
+  color: var(--color-accent);
+}
+
+.Hint {
+  margin: -6px 0 16px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}

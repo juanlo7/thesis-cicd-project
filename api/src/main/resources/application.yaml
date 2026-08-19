@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: FlowBoard
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:sqlite:${project.basedir:./}/basedatospds.db
+    driver-class-name: "org.sqlite.JDBC"
+  jpa:
+    database-platform: "org.hibernate.community.dialect.SQLiteDialect"
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: "operacionpiton@gmail.com"
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
+
+app:
+  default:
+    card-list:
+      title: "Nueva Lista"
+      title-finished: "Completadas"
+      title-default: "Tu lista"
+      max-size: 10
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET_KEY} #Variable de entorno en .env, es necesario tener el plugin de EnvFile instalado
+      expiration: 86400000 #Un día de expiración
+      refresh-token:
+        expiration: 604800000 # Una semana de expiración
+    email:
+      code-expiration: 5 #Minutos
+
+logging:
+  level:
+    root: WARN
+
