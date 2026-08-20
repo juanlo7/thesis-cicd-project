@@ -1,0 +1,28 @@
+# Configuracion del perfil `test`. Vive en src/test/resources a proposito: antes estaba en
+# src/main/resources y viajaba dentro del JAR de produccion, donde una clave JWT de mentira
+# no pinta nada y ademas la marca cualquier escaner de secretos.
+#
+# Aporta TODOS los valores que la aplicacion necesita para arrancar, sin depender de ningun
+# fichero development.env ni de variables del entorno: de lo contrario los tests pasan en la
+# maquina del desarrollador y fallan en un agente limpio de integracion continua.
+#
+# El origen de datos NO se declara aqui: lo inyecta Testcontainers mediante @ServiceConnection.
+
+app:
+  security:
+    jwt:
+      secret-key: "Y2xhdmUtZGUtdGVzdC1oczM4NC1zb2xvLXBhcmEtcHJ1ZWJhcy0xMjM0NTY3ODkwYWJjZGVm"
+
+spring:
+  mail:
+    host: "localhost"
+    port: 3025
+    username: "tests@flowboard.local"
+    password: "dummy"
+  # En los tests no se lee ningun fichero .env de ningun nombre: todo lo necesario esta aqui.
+  config:
+    import: ""
+
+logging:
+  level:
+    root: WARN
