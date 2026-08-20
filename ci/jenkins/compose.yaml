@@ -1,0 +1,115 @@
+# =====================================================================================
+# Servidor de integracion continua (§4.3 del diseno).
+#
+# Dos servicios y no uno: el controlador coordina y el agente construye. La separacion es
+# la recomendacion oficial de Jenkins y, sobre todo, es el concepto que §4.1 pide poder
+# mostrar de forma explicita. Aqui es efectiva: el controlador arranca con cero ejecutores
+# (ver casc/jenkins.yaml), de modo que ningun build puede correr en el.
+#
+#   ./ci/jenkins/init-secrets.sh          # solo la primera vez
+#   docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -d --build
+#   curl -sf http://localhost:8090/login >/dev/null && echo arriba
+# =====================================================================================
+
+name: flowboard-jenkins
+
+services:
+  controller:
+    build:
+      context: ./controller
+    container_name: flowboard-jenkins-controller
+    environment:
+      # Identificador del administrador. La contrasena NO va aqui: llega como secreto de
+      # fichero (ver el bloque `secrets` de abajo).
+      JENKINS_ADMIN_ID: ${JENKINS_ADMIN_ID:-admin}
+      # Datos no sensibles que casc/jenkins.yaml interpola.
+      GITHUB_OWNER: ${GITHUB_OWNER:?define GITHUB_OWNER en ci/jenkins/jenkins.env}
+      GITHUB_REPO: ${GITHUB_REPO:?}
+      GITHUB_USER: ${GITHUB_USER:?}
+      INDEX_INTERVAL: ${INDEX_INTERVAL:-5m}
+      JENKINS_URL_EXTERNAL: ${JENKINS_URL_EXTERNAL:-http://host.docker.internal:8090/}
+      SONAR_URL: ${SONAR_URL:-http://host.docker.internal:9000}
+    ports:
+      # 8090 y no 8080: ese lo ocupa el bucle de trabajo local de la aplicacion.
+      # El puerto 50000 (agentes entrantes) NO se publica: el agente se lanza por SSH desde
+      # el controlador, asi que la conexion viaja por la red interna de Compose.
+      - "8090:8080"
+    volumes:
+      # Volumen con nombre, no bind mount. Misma leccion que dejo el traslado del compose de
+      # SonarQube: el estado del servidor no puede depender de la ruta desde la que se levanta
+      # el fichero. Aqui vive todo lo que Jenkins genera y JCasC no declara: historico de
+      # builds, indice de ramas, claves de identidad de la instancia.
+      - jenkins-home:/var/jenkins_home
+      # La configuracion se monta en SOLO LECTURA. Es deliberado: si el servidor pudiera
+      # reescribir su propia definicion, esta dejaria de ser la fuente de verdad.
+      - ./casc:/var/jenkins_home/casc:ro
+    secrets:
+      - jenkins_admin_password
+      - github_token
+      - sonarqube_token
+      - agent_ssh_key
+    extra_hosts:
+      # Resuelve `host.docker.internal` a la pasarela de la red puente, es decir, al anfitrion
+      # real. Es lo que permite al controlador alcanzar SonarQube (9000) y publicar enlaces
+      # correctos hacia si mismo.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  agent:
+    build:
+      context: ./agent
+      args:
+        # Debe ser el GID real del grupo `docker` del anfitrion.
+        DOCKER_GID: ${DOCKER_GID:?define DOCKER_GID en ci/jenkins/jenkins.env}
+    container_name: flowboard-jenkins-agent
+    environment:
+      # Clave publica autorizada para la conexion del controlador. Publica: no es un secreto.
+      JENKINS_AGENT_SSH_PUBKEY: ${AGENT_SSH_PUBKEY:?ejecuta ./ci/jenkins/init-secrets.sh}
+      DOCKER_HOST: unix:///var/run/docker.sock
+      # ---------------------------------------------------------------------------------
+      # LA LINEA CRITICA DE TODO EL MONTAJE.
+      #
+      # Con el socket del anfitrion montado, los contenedores que Testcontainers levanta para
+      # las pruebas de integracion son HERMANOS de este agente, no hijos: nacen en el demonio
+      # del anfitrion. Sus puertos se publican alli, no aqui, asi que la JVM que corre dentro
+      # del agente no los encuentra en `localhost` y las pruebas fallan por tiempo de espera
+      # agotado, con un error que no menciona el verdadero motivo.
+      #
+      # Esta variable le dice a Testcontainers que use `host.docker.internal` --resuelto por
+      # `extra_hosts` a la pasarela de la red puente-- en lugar de `localhost`.
+      # ---------------------------------------------------------------------------------
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    volumes:
+      # Docker-outside-of-Docker. Concede al agente control sobre el demonio del anfitrion,
+      # lo que equivale a privilegios de administrador de la maquina. Se asume a conciencia:
+      # con un demonio anidado (dind) los entornos desplegados quedarian dentro de el,
+      # inalcanzables desde el navegador y desde curl, y la demostracion del despliegue
+      # --que es el objeto del trabajo-- dejaria de ser posible. En un entorno real la
+      # respuesta seria otra: agentes efimeros sin privilegios y construccion de imagenes
+      # sin demonio (Kaniko, Buildah).
+      - /var/run/docker.sock:/var/run/docker.sock
+      - agent-workspace:/home/jenkins/agent
+      # Cache, no estado: borrarlo no cambia el resultado de un build, solo su duracion.
+      # Sin el, cada ejecucion se descarga el repositorio Maven y el Node del frontend enteros.
+      - maven-repo:/home/jenkins/.m2
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+secrets:
+  # Se entregan como ficheros en /run/secrets/<nombre>, que es donde JCasC los busca para
+  # resolver `${nombre}`. Frente a pasarlos como variables de entorno, esto permite valores
+  # multilinea --la clave privada SSH lo es-- y evita que aparezcan en `docker inspect`.
+  jenkins_admin_password:
+    file: ./secrets/jenkins_admin_password
+  github_token:
+    file: ./secrets/github_token
+  sonarqube_token:
+    file: ./secrets/sonarqube_token
+  agent_ssh_key:
+    file: ./secrets/agent_ssh_key
+
+volumes:
+  jenkins-home:
+  agent-workspace:
+  maven-repo:

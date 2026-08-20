@@ -22,6 +22,10 @@ docs/
 *.env
 !*.env.example
 
+# Material sensible del servidor de integracion: contrasena de administrador,
+# tokens y la clave privada con la que el controlador lanza el agente.
+ci/jenkins/secrets/
+
 # --- Local database (SQLite, generada por Hibernate) ---
 *.db
 *.db-journal
