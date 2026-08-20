@@ -33,6 +33,12 @@ export default function Modal({
   return (
     <div
       className={styles.Backdrop}
+      // The backdrop is decorative: closing by keyboard is already covered by the
+      // document-level Escape listener above and by the explicit "Cerrar" button, both of
+      // which are reachable. Marking it as presentational states that intent instead of
+      // bolting an onKeyDown onto a div that can never receive focus, which would satisfy
+      // the linter without helping anyone.
+      role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
