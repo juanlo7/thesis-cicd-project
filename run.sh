@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Arranca FlowBoard en modo desarrollo: la API en el puerto 8080 y el servidor de Vite en el 5173.
+# Requiere PostgreSQL escuchando en el 5432 (docker compose up -d db).
 # Vite proxea /api al backend, de modo que el frontend usa rutas relativas igual que en producción.
 #
 # Para probar el artefacto único (backend sirviendo la SPA compilada) usa en su lugar:
@@ -8,9 +9,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-if [ ! -f .env ]; then
-  echo "Falta el fichero .env en la raíz del repositorio." >&2
-  echo "Cópialo de .env.example y rellena JWT_SECRET_KEY y MAIL_PASSWORD." >&2
+if [ ! -f development.env ]; then
+  echo "Falta el fichero development.env en la raíz del repositorio." >&2
+  echo "Cópialo de development.env.example y rellena JWT_SECRET_KEY y MAIL_PASSWORD." >&2
+  exit 1
+fi
+
+# La API arranca con ddl-auto: validate y Flyway, asi que necesita PostgreSQL en marcha.
+if ! (exec 3<>/dev/tcp/localhost/5432) 2>/dev/null; then
+  echo "No hay nada escuchando en el puerto 5432." >&2
+  echo "Levanta la base de datos con:  docker compose up -d db" >&2
   exit 1
 fi
 

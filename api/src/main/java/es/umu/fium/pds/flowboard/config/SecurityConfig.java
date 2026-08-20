@@ -39,6 +39,11 @@ public class SecurityConfig {
                                         "/swagger-ui/**",
                                         "/swagger-ui.html"
                                 ).permitAll() //Cualquier intento de autentificarse debe de estar permitido a t0do el mundo
+                                //El health check lo consulta el pipeline tras cada despliegue, sin credenciales.
+                                .requestMatchers("/actuator/health/**").permitAll()
+                                //El resto de Actuator (metricas incluidas) NO puede quedar abierto:
+                                //sin esta regla lo absorberia el .anyRequest().permitAll() de abajo.
+                                .requestMatchers("/actuator/**").authenticated()
                                 .requestMatchers("/api/**").authenticated() //El resto de la API sí requiere autenticación
                                 //Todo lo que no es API son los recursos estáticos de la SPA
                                 //(index.html, /assets/**, favicon) y las rutas del enrutador de

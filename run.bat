@@ -7,9 +7,9 @@ REM   mvnw.cmd clean package  ^&^&  java -jar api\target\flow-board-0.0.1-SNAPSH
 
 cd /d "%~dp0"
 
-if not exist ".env" (
-  echo Falta el fichero .env en la raiz del repositorio.
-  echo Copialo de .env.example y rellena JWT_SECRET_KEY y MAIL_PASSWORD.
+if not exist "development.env" (
+  echo Falta el fichero development.env en la raiz del repositorio.
+  echo Copialo de development.env.example y rellena JWT_SECRET_KEY y MAIL_PASSWORD.
   exit /b 1
 )
 
