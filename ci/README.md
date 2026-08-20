@@ -13,6 +13,10 @@ ci/
 └── environments/   los tres entornos de despliegue (§3.2)
 ```
 
+Las **etapas** del pipeline no están aquí, sino en el [`Jenkinsfile`](../Jenkinsfile) de la raíz:
+viajan con la rama, de modo que un cambio en el proceso se revisa igual que un cambio en el
+código. `ci/jenkins/` es el servidor que las ejecuta.
+
 Los ficheros `*.env` con credenciales **no** se versionan; se versionan sus plantillas
 `*.env.example`. Cópialas y rellénalas antes de levantar nada.
 
@@ -85,14 +89,20 @@ cambiar la configuración se edita ese fichero y se reinicia el controlador.
 
 ```bash
 cp ci/sonarqube/analysis-token.env.example ci/sonarqube/analysis-token.env   # y pega el token
-./ci/analyze.sh
+./ci/analyze.sh                  # construye, prueba y analiza
+./ci/analyze.sh --skip-build     # solo el escáner, sobre los informes ya presentes en target/
 ```
+
+La segunda forma es la que usa el pipeline: las pruebas ya se han ejecutado en sus propias
+etapas, así que repetirlas aquí duplicaría el trabajo y, peor aún, haría que el análisis
+midiese una ejecución distinta de la verificada.
 
 El script **fija la versión del escáner** y lo invoca con coordenadas completas. `mvn sonar:sonar`
 a secas no sirve: resuelve el plugin por prefijo, lo que exige declarar
 `org.sonarsource.scanner.maven` en los `pluginGroups` del `settings.xml` de cada máquina —si no,
 falla con `No plugin found for prefix 'sonar'`— y además descargaría la última versión disponible
-en cada ejecución. La etapa de análisis del futuro Jenkinsfile llamará a este mismo script.
+en cada ejecución. La etapa de análisis del `Jenkinsfile` llama a este mismo script, de modo que
+analizar en local y analizar en el pipeline son literalmente lo mismo.
 
 ## Construir y promocionar
 
