@@ -11,6 +11,7 @@ import es.umu.fium.pds.flowboard.domain.model.board.tag.TagId;
 import es.umu.fium.pds.flowboard.domain.model.user.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.mail.MailException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -23,7 +24,8 @@ public class BoardRestExceptionHandler {
             BoardNotFoundException.class,
             CardNotFoundException.class,
             CardListNotFoundException.class,
-            TagNotFoundException.class
+            TagNotFoundException.class,
+            UserNotFoundException.class
     })
     public ResponseEntity<ApiErrorResponseDTO> handleNotFound(RuntimeException ex, HttpServletRequest req) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -38,6 +40,7 @@ public class BoardRestExceptionHandler {
 
     @ExceptionHandler({
             BoardLockedException.class,
+            EmailNotValidException.class,
             IllegalArgumentException.class,
             IllegalStateException.class,
             BoardId.BoardIdException.class,
@@ -55,6 +58,23 @@ public class BoardRestExceptionHandler {
                         HttpStatus.BAD_REQUEST.value(),
                         HttpStatus.BAD_REQUEST.getReasonPhrase(),
                         ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+    /**
+     * Fallo al enviar un correo (invitaciones y codigos de acceso). No es un error interno de la
+     * aplicacion sino de un servicio del que depende, de ahi el 502 y no un 500: el cliente puede
+     * distinguir "el sistema esta roto" de "no se ha podido entregar el correo".
+     */
+    @ExceptionHandler(MailException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleMailFailure(MailException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.BAD_GATEWAY.value(),
+                        HttpStatus.BAD_GATEWAY.getReasonPhrase(),
+                        "No se ha podido enviar el correo: " + ex.getMessage(),
                         req.getRequestURI()
                 ));
     }

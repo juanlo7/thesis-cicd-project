@@ -3,7 +3,7 @@ package es.umu.fium.pds.flowboard.adapters.jpa;
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.user.UserEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.mappers.user.UserEntityMapper;
 import es.umu.fium.pds.flowboard.adapters.jpa.repository.UserJpaRepository;
-import es.umu.fium.pds.flowboard.domain.exceptions.EmailNotValidException;
+import es.umu.fium.pds.flowboard.domain.exceptions.UserNotFoundException;
 import es.umu.fium.pds.flowboard.domain.model.user.User;
 import es.umu.fium.pds.flowboard.domain.model.user.UserId;
 import es.umu.fium.pds.flowboard.domain.ports.output.persistence.UserRepository;
@@ -31,7 +31,7 @@ public class UserRepositoryImpl implements UserRepository {
     @Transactional(readOnly = true)
     public User findByEmail(String email) {
         UserEntity entity = userJpaRepository.findByEmail(email)
-                .orElseThrow(() -> new EmailNotValidException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("No existe ningun usuario con el correo " + email));
         return User.reconstitute(
                 entity.getUserId(),
                 entity.getName(),
