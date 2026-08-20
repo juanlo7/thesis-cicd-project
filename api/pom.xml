@@ -38,7 +38,19 @@
 			spring-boot-starter-parent, no del agregador, asi que no recibe sus propiedades.
 		-->
 		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
-		<sonar.junit.reportPaths>${project.build.directory}/surefire-reports</sonar.junit.reportPaths>
+		<!--
+			Interruptor de la primera tanda de pruebas. A `false` por defecto, de modo que el
+			bucle local (`mvn test`, `mvn verify`, `mvn package`) sigue ejecutandolo todo; el
+			pipeline lo pone a `true` en la etapa de integracion para no repetir lo ya hecho.
+		-->
+		<skip.unit.tests>false</skip.unit.tests>
+
+		<!--
+			Las dos rutas, separadas por coma: desde que las pruebas estan repartidas entre
+			Surefire y Failsafe, indicar solo la primera dejaria fuera del analisis los
+			resultados de las de integracion.
+		-->
+		<sonar.junit.reportPaths>${project.build.directory}/surefire-reports,${project.build.directory}/failsafe-reports</sonar.junit.reportPaths>
 		<sonar.sources>src/main/java</sonar.sources>
 		<sonar.tests>src/test/java</sonar.tests>
 		<sonar.java.binaries>${project.build.directory}/classes</sonar.java.binaries>
@@ -289,6 +301,66 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!--
+				=======================================================================
+				Reparto de las pruebas entre dos ejecutores.
+
+				§1.2 ordena las etapas por coste creciente: primero lo rapido y barato,
+				para fallar cuanto antes. Con toda la bateria bajo Surefire eso no era
+				posible: las pruebas de dominio y las de arquitectura, que tardan
+				segundos y no necesitan nada, corrian mezcladas con las que levantan un
+				PostgreSQL real por Testcontainers. Cualquier error trivial se pagaba
+				esperando a que arrancaran contenedores.
+
+				Surefire se queda con las pruebas unitarias y de arquitectura; Failsafe,
+				con las que necesitan infraestructura. El reparto se hace por nombre de
+				clase, que es el criterio que ya seguia el proyecto.
+
+				El bucle local NO cambia: `mvn verify` y `mvn package` siguen ejecutando
+				las dos tandas, porque Failsafe se engancha a `integration-test`.
+				=======================================================================
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<skipTests>${skip.unit.tests}</skipTests>
+					<excludes>
+						<!-- Las dos de Testcontainers y la de Cucumber, que tambien lo usa. -->
+						<exclude>**/*IntegrationTest.java</exclude>
+						<!-- Levanta el contexto de Spring completo, y con el la base de datos. -->
+						<exclude>**/FlowBoardApplicationTests.java</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<!--
+								`verify` es obligatorio: sin el, Failsafe registra los fallos en un
+								fichero de resumen pero no rompe la construccion, y una prueba de
+								integracion en rojo pasaria desapercibida.
+							-->
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<!--
+						Inclusiones explicitas: los patrones por defecto de Failsafe son
+						`**/IT*.java`, `**/*IT.java` y `**/*ITCase.java`, ninguno de los cuales
+						casa con la nomenclatura del proyecto.
+					-->
+					<includes>
+						<include>**/*IntegrationTest.java</include>
+						<include>**/FlowBoardApplicationTests.java</include>
+					</includes>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
@@ -303,11 +375,15 @@
 					<execution>
 						<id>report</id>
 						<!--
-							Ligado a `test` y no a `verify`: el pipeline ejecuta `mvn test` antes del
-							analisis, y con el informe en `verify` SonarQube no encontraria el XML y
-							reportaria 0% de cobertura por un motivo que no es real.
+							Ligado a `verify` desde que las pruebas estan repartidas entre Surefire y
+							Failsafe. El agente de JaCoCo escribe en modo adicion sobre el mismo
+							`jacoco.exec`, asi que las dos tandas suman: generar el informe en `test`
+							dejaria fuera toda la cobertura de las pruebas de integracion y SonarQube
+							mostraria una cifra mas baja que la real. La contrapartida es que un
+							`mvn test` suelto ya no produce informe; lo produce `mvn verify`, que es
+							lo que ejecutan tanto ci/analyze.sh como el pipeline.
 						-->
-						<phase>test</phase>
+						<phase>verify</phase>
 						<goals>
 							<goal>report</goal>
 						</goals>
