@@ -4,16 +4,23 @@ build/
 !.mvn/wrapper/maven-wrapper.jar
 
 # --- Frontend ---
+playwright-report/
+test-results/
+e2e/results.xml
 node_modules/
 dist/
 frontend/node/
 .vite/
 *.tsbuildinfo
 
+# --- Material de redacción del TFG (solo local) ---
+docs/
+
 # --- Secrets ---
-.env
-.env.*
-!.env.example
+# Cubre `.env`, `development.env` y cualquier futuro `production.env`/`staging.env`.
+# Las plantillas `*.env.example` si se versionan: no llevan valores reales.
+*.env
+!*.env.example
 
 # --- Local database (SQLite, generada por Hibernate) ---
 *.db

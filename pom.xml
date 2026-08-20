@@ -24,13 +24,16 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <sonar.exclusions>
-            client/**,
-            **/node_modules/**,
-            **/dist/**,
-            **/target/**,
-            api/src/main/resources/static/**
-        </sonar.exclusions>
+
+        <!-- Identidad del proyecto en la instancia propia de SonarQube. -->
+        <sonar.projectKey>flowboard</sonar.projectKey>
+        <sonar.projectName>FlowBoard</sonar.projectName>
+        <!--
+            En una sola linea: los saltos y la indentacion acaban dentro del valor y ensucian
+            los patrones. El modulo `client` queda fuera del analisis porque va a eliminarse y
+            contaminaria las metricas de calidad.
+        -->
+        <sonar.exclusions>client/**,**/node_modules/**,**/dist/**,**/target/**,**/node/**</sonar.exclusions>
     </properties>
 
     <profiles>
