@@ -12,15 +12,11 @@ import es.umu.fium.pds.flowboard.domain.ports.output.persistence.BoardRepository
 import es.umu.fium.pds.flowboard.domain.ports.output.persistence.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-@ActiveProfiles("test")
-@SpringBootTest
-public class RemoveMemberIntegrationTest {
+public class RemoveMemberIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private BoardService boardService;
@@ -35,17 +31,20 @@ public class RemoveMemberIntegrationTest {
     public void testRemoveMember() {
         
         UserId ownerId = UserId.generate();
-        User owner = User.reconstitute(ownerId.value(), "Owner User", "owner@test.com", "hash", true);
+        // Correos unicos por ejecucion: `users.email` tiene ahora restriccion de unicidad.
+        String ownerEmail = "owner-" + ownerId.value() + "@test.com";
+        User owner = User.reconstitute(ownerId.value(), "Owner User", ownerEmail, "hash", true);
         userRepository.save(owner);
 
         UserId memberId = UserId.generate();
-        User member = User.reconstitute(memberId.value(), "Member User", "member@test.com", "hash", true);
+        String memberEmail = "member-" + memberId.value() + "@test.com";
+        User member = User.reconstitute(memberId.value(), "Member User", memberEmail, "hash", true);
         userRepository.save(member);
         
         CreateBoardCommand createCmd = new CreateBoardCommand(
             "Test Board",
             ownerId,
-            new Email("owner@test.com"),
+            new Email(ownerEmail),
             "Finished",
             "Default",
             10L,
@@ -55,14 +54,14 @@ public class RemoveMemberIntegrationTest {
         
 
         // Add member directly and save to avoid email sending
-        board.addMember(memberId, BoardRole.READER, new Email("member@test.com"), ownerId);
+        board.addMember(memberId, BoardRole.READER, new Email(memberEmail), ownerId);
         boardRepository.save(board);
         
 
         board = boardService.getBoard(board.getId());
         assertEquals(2, board.getMembers().size());
 
-        RemoveMemberCommand removeCmd = new RemoveMemberCommand(board.getId(), memberId, new Email("owner@test.com"), ownerId);
+        RemoveMemberCommand removeCmd = new RemoveMemberCommand(board.getId(), memberId, new Email(ownerEmail), ownerId);
         board = boardService.removeMember(removeCmd);
         
         
