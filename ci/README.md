@@ -56,6 +56,19 @@ for e in development staging production; do
 done
 ```
 
+## Analizar
+
+```bash
+cp ci/sonarqube/analysis-token.env.example ci/sonarqube/analysis-token.env   # y pega el token
+./ci/analyze.sh
+```
+
+El script **fija la versión del escáner** y lo invoca con coordenadas completas. `mvn sonar:sonar`
+a secas no sirve: resuelve el plugin por prefijo, lo que exige declarar
+`org.sonarsource.scanner.maven` en los `pluginGroups` del `settings.xml` de cada máquina —si no,
+falla con `No plugin found for prefix 'sonar'`— y además descargaría la última versión disponible
+en cada ejecución. La etapa de análisis del futuro Jenkinsfile llamará a este mismo script.
+
 ## Construir y promocionar
 
 El artefacto se construye **una sola vez** y es esa misma imagen la que avanza entre
