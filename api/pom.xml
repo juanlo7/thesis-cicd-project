@@ -29,7 +29,19 @@
 	<properties>
 		<java.version>25</java.version>
 		<junit.version>6.0.3</junit.version>
+		<cucumber.version>7.22.1</cucumber.version>
+		<pitest.version>1.25.9</pitest.version>
+		<pitest-junit5.version>1.2.3</pitest-junit5.version>
 
+		<!--
+			Estas propiedades tienen que estar aqui y no en el POM raiz: este modulo hereda de
+			spring-boot-starter-parent, no del agregador, asi que no recibe sus propiedades.
+		-->
+		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+		<sonar.junit.reportPaths>${project.build.directory}/surefire-reports</sonar.junit.reportPaths>
+		<sonar.sources>src/main/java</sonar.sources>
+		<sonar.tests>src/test/java</sonar.tests>
+		<sonar.java.binaries>${project.build.directory}/classes</sonar.java.binaries>
 	</properties>
 	<dependencies>
 		<!--
@@ -46,11 +58,27 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-h2console</artifactId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<!--
+			Persistencia: PostgreSQL como motor y Flyway para la evolucion del esquema.
+			`spring-boot-starter-flyway` es imprescindible: Spring Boot 4 movio la autoconfiguracion
+			de Flyway a su propio modulo y, sin el, las migraciones no se ejecutan y no avisan.
+			Las versiones las gestiona el BOM de Spring Boot.
+		-->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jpa</artifactId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -65,10 +93,13 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
+		<!--
+			Health check y metricas. El pipeline consulta /actuator/health tras cada despliegue
+			para que un arranque fallido se refleje como fallo visible y no como falso exito.
+		-->
 		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
-			<scope>runtime</scope>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -133,25 +164,124 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<groupId>org.hibernate.orm</groupId>
-			<artifactId>hibernate-community-dialects</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.xerial</groupId>
-			<artifactId>sqlite-jdbc</artifactId>
-			<scope>runtime</scope>
-		</dependency>
-		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
-			<dependency>
+			<!--
+			Pruebas de integracion expresadas como comportamiento (dado-cuando-entonces), que
+			acercan los escenarios al lenguaje de los requisitos.
+			Nota de compatibilidad: Cucumber 7.22.1 se publica compilado contra JUnit Platform
+			5.12.2 y aqui corre sobre Platform 6.0.3, que es la version que impone el BOM de
+			Spring Boot 4. Se comprobo que el motor carga y ejecuta correctamente; si una
+			actualizacion futura lo rompiese, este es el primer sitio donde mirar.
+		-->
+		<dependency>
+			<groupId>io.cucumber</groupId>
+			<artifactId>cucumber-java</artifactId>
+			<version>${cucumber.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.cucumber</groupId>
+			<artifactId>cucumber-spring</artifactId>
+			<version>${cucumber.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.cucumber</groupId>
+			<artifactId>cucumber-junit-platform-engine</artifactId>
+			<version>${cucumber.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.platform</groupId>
+			<artifactId>junit-platform-suite</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!--
+			Pruebas de integracion contra un PostgreSQL real y efimero. Ademas de acercar los
+			tests al motor de produccion, verifican que las migraciones de Flyway aplican
+			correctamente en cada ejecucion. Versiones gestionadas por el BOM de Spring Boot.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>com.tngtech.archunit</groupId>
 			<artifactId>archunit-junit5</artifactId>
 			<version>1.4.1</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
+
+
+	<profiles>
+		<!--
+			Pruebas de mutacion. Responden a una pregunta que la cobertura no contesta: si las
+			pruebas detectarian de verdad un error, o solo recorren el codigo sin comprobar nada.
+			Se ejecutan bajo demanda porque su coste computacional es alto:
+
+				./mvnw -pl api -am verify -Pmutation -Dfrontend.skip=true
+
+			Se acotan al dominio, que es donde vive la logica de negocio con complejidad propia
+			y donde las pruebas unitarias aportan su mayor valor.
+		-->
+		<profile>
+			<id>mutation</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-maven</artifactId>
+						<version>${pitest.version}</version>
+						<configuration>
+							<targetClasses>
+								<param>es.umu.fium.pds.flowboard.domain.model.*</param>
+							</targetClasses>
+							<targetTests>
+								<param>es.umu.fium.pds.flowboard.application.usecases.*</param>
+								<param>es.umu.fium.pds.flowboard.domain.*</param>
+							</targetTests>
+							<outputFormats>
+								<param>HTML</param>
+								<param>XML</param>
+							</outputFormats>
+							<timestampedReports>false</timestampedReports>
+						</configuration>
+						<dependencies>
+							<dependency>
+								<groupId>org.pitest</groupId>
+								<artifactId>pitest-junit5-plugin</artifactId>
+								<version>${pitest-junit5.version}</version>
+							</dependency>
+						</dependencies>
+						<executions>
+							<execution>
+								<id>pitest-report</id>
+								<phase>verify</phase>
+								<goals>
+									<goal>mutationCoverage</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 	<build>
 		<plugins>
@@ -172,7 +302,12 @@
 					</execution>
 					<execution>
 						<id>report</id>
-						<phase>verify</phase>
+						<!--
+							Ligado a `test` y no a `verify`: el pipeline ejecuta `mvn test` antes del
+							analisis, y con el informe en `verify` SonarQube no encontraria el XML y
+							reportaria 0% de cobertura por un motivo que no es real.
+						-->
+						<phase>test</phase>
 						<goals>
 							<goal>report</goal>
 						</goals>
