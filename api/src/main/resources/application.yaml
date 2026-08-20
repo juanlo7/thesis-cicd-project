@@ -1,47 +1,90 @@
 spring:
   application:
     name: FlowBoard
+
+  # Solo para desarrollo local: en contenedor la configuracion llega por variables de
+  # entorno, que tienen mayor precedencia que este fichero.
+  #
+  # El fichero se llama `development.env` (y no `.env`) para que el plugin EnvFile de
+  # IntelliJ pueda seleccionarlo en la configuracion de ejecucion de desarrollo, dejando
+  # sitio a un `production.env` o un `staging.env` con el mismo criterio de nombrado.
+  # La ruta es relativa al directorio de trabajo del proceso, que es `api/`.
   config:
-    import: optional:file:../.env[.properties]
+    import: optional:file:../development.env[.properties]
+
   datasource:
-    url: jdbc:sqlite:${project.basedir:./}/basedatospds.db
-    driver-class-name: "org.sqlite.JDBC"
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/flowboard}
+    username: ${DB_USER:flowboard}
+    password: ${DB_PASSWORD:flowboard}
+    hikari:
+      # Por defecto son 30 s. Con la base de datos caida, el health check se quedaba colgado
+      # ese tiempo en lugar de responder DOWN, superando el timeout del HEALTHCHECK del
+      # contenedor y del sondeo posterior al despliegue. Con 5 s el fallo se reporta rapido,
+      # y ademas una peticion normal deja de esperar medio minuto si el pool se agota.
+      connection-timeout: 5000
+
   jpa:
-    database-platform: "org.hibernate.community.dialect.SQLiteDialect"
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      # El esquema lo gobierna Flyway. `validate` garantiza que las migraciones y el modelo
+      # de entidades no divergen: si lo hacen, la aplicacion no arranca.
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: "operacionpiton@gmail.com"
-    password: ${MAIL_PASSWORD}
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
           auth: true
-          starttls:
-            enable: true
-            required: true
+          starttls: {enable: true, required: true}
 
+server:
+  port: ${SERVER_PORT:8080}
+
+# Observabilidad minima (§3.5 y §3.6 del diseno). Se exponen solo los tres puntos que se
+# usan: el health check que consulta el pipeline tras desplegar, la informacion de version
+# y las metricas de funcionamiento (peticiones, tiempos de respuesta, pool de conexiones).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      # Sin detalles: el estado agregado ya refleja el de la base de datos, y asi no se
+      # filtra informacion de infraestructura a un punto de acceso publico.
+      show-details: never
+      # Anade los grupos liveness y readiness, equivalentes a las sondas de un orquestador.
+      probes:
+        enabled: true
+  health:
+    # El indicador de correo se desactiva a proposito. Comprueba que el servidor SMTP
+    # responde y esta autenticado, algo que NO es condicion para dar un despliegue por
+    # bueno: la aplicacion funciona sin correo, y solo fallan el envio de codigos de
+    # acceso y las invitaciones, que ya devuelven su propio error al invocarse. Dejarlo
+    # activo haria que el pipeline marcase como fallido cualquier despliegue en el que
+    # Gmail no fuese alcanzable.
+    mail:
+      enabled: false
 
 app:
-  default:
-    card-list:
-      title: "Nueva Lista"
-      title-finished: "Completadas"
-      title-default: "Tu lista"
-      max-size: 10
   security:
     jwt:
-      secret-key: ${JWT_SECRET_KEY} #Variable de entorno en .env, es necesario tener el plugin de EnvFile instalado
-      expiration: 86400000 #Un día de expiración
+      secret-key: ${JWT_SECRET_KEY}
+      expiration: 86400000            # 1 dia
       refresh-token:
-        expiration: 604800000 # Una semana de expiración
+        expiration: 604800000         # 1 semana
     email:
-      code-expiration: 5 #Minutos
+      code-expiration: 5              # minutos
 
 logging:
   level:
     root: WARN
-
