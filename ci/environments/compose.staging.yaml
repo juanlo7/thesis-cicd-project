@@ -1,0 +1,74 @@
+# =====================================================================================
+# Entorno de preproduccion (§3.2 del diseno).
+#
+# Reproduce las condiciones de produccion y actua como ultima barrera antes de publicar.
+# Es donde se ejecutan las pruebas de sistema (§2.7) y las de carga (§2.8), que necesitan
+# la aplicacion realmente desplegada.
+#
+# Tres ficheros independientes y no uno solo parametrizado: cada uno declara su propia red,
+# su puerto, su instancia de base de datos con su volumen y su configuracion. Asi los
+# entornos no comparten estado y un cambio en uno no puede afectar a los demas, que es
+# justo lo que se persigue al mantenerlos separados. Un unico fichero parametrizado seria
+# mas compacto, pero haria menos clara esa separacion y aumentaria el riesgo de aplicar por
+# error la configuracion de un entorno en otro.
+#
+# Este fichero NO construye la imagen: la consume. Esa es la diferencia con el compose.yaml
+# de la raiz del repositorio, que es el bucle de trabajo local del desarrollador y si
+# construye desde el codigo fuente. Aqui la imagen llega ya construida desde el registro,
+# que es lo que hace literal el "construir una vez y promocionar" de §1.4.
+#
+#   docker compose -f ci/environments/compose.staging.yaml \
+#                  --env-file ci/environments/staging.env up -d
+#   curl -fsS http://localhost:8082/actuator/health
+# =====================================================================================
+
+name: flowboard-staging
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:?}
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    # El puerto de PostgreSQL NO se publica al host, a diferencia del compose de desarrollo
+    # local. La aplicacion la alcanza por la red interna de Compose; publicarlo haria que
+    # los tres entornos se disputasen el 5432 y expondria la base de datos sin necesidad.
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?} -d ${DB_NAME:?}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    # Etiqueta inmutable ligada al commit. Revertir (§3.5) es poner aqui la etiqueta
+    # anterior --que sigue en el registro-- y volver a levantar.
+    image: localhost:5000/flowboard:${IMAGE_TAG:?define IMAGE_TAG en ci/environments/staging.env}
+    depends_on:
+      db:
+        # La aplicacion arranca con ddl-auto: validate y Flyway: necesita la base de datos
+        # aceptando conexiones, no solo el contenedor creado.
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:?}
+      DB_USER: ${DB_USER:?}
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_ENABLED:-true}
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_ENABLED:-true}
+    ports:
+      - "8082:8080"
+    # §3.3: estrategia de recreacion. `docker compose up -d` con una IMAGE_TAG distinta para
+    # el contenedor de la aplicacion y arranca el nuevo; el de la base de datos sigue en
+    # marcha y sus datos permanecen en el volumen.
+    restart: unless-stopped
+
+volumes:
+  db-data:

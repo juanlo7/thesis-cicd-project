@@ -1,0 +1,37 @@
+# =====================================================================================
+# Registro local de imagenes.
+#
+# §1.4 del diseno: el artefacto se construye UNA sola vez, al integrar en development, y a
+# partir de ahi lo que avanza entre entornos es siempre esa misma imagen, identificada por
+# su etiqueta. Ese enunciado necesita un sitio del que los tres entornos tiren la imagen.
+#
+# Alternativa descartada: no montar registro y referenciar las imagenes por etiqueta desde
+# el propio daemon de Docker de la maquina. Funcionaria --los tres entornos comparten
+# daemon-- pero el concepto de promocion quedaria implicito, y sobre todo la reversion de
+# §3.5 ("volver a desplegar la imagen anterior, que permanece disponible en el registro")
+# no tendria donde apoyarse.
+#
+#   docker compose -f ci/registry/compose.yaml up -d
+#   curl -s http://localhost:5000/v2/_catalog
+# =====================================================================================
+
+name: flowboard-registry
+
+services:
+  registry:
+    image: registry:2
+    container_name: flowboard-registry
+    ports:
+      # Docker trata `localhost` como registro inseguro por defecto, asi que no hace falta
+      # tocar la configuracion del daemon. Con cualquier otro nombre de host (una IP de la
+      # red local, por ejemplo) habria que declararlo en `insecure-registries` o servirlo
+      # por HTTPS.
+      - "5000:5000"
+    volumes:
+      # Volumen con nombre: las imagenes deben sobrevivir a los reinicios del contenedor,
+      # que es la condicion para poder revertir a una version anterior.
+      - registry-data:/var/lib/registry
+    restart: unless-stopped
+
+volumes:
+  registry-data:
