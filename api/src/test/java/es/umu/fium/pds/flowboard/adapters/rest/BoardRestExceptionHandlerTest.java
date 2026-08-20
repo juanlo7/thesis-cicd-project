@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.http.HttpMethod;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 class BoardRestExceptionHandlerTest {
@@ -83,6 +85,20 @@ class BoardRestExceptionHandlerTest {
                 .andExpect(jsonPath("$.error").value("Bad Gateway"));
     }
 
+    /*
+     * Ruta inexistente bajo un prefijo excluido del fallback de la SPA. SpaWebConfig devuelve
+     * null para ellos, lo que se traduce en NoResourceFoundException; sin manejador propio caia
+     * en el generico y salia 500. Lo destapo el entorno de produccion al desactivar SpringDoc:
+     * /v3/api-docs dejaba de tener controlador y devolvia 500 en lugar de 404.
+     */
+    @Test
+    void missingStaticResource_mapsTo404() throws Exception {
+        mockMvc.perform(get("/test/no-resource"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
     @RestController
     static class DummyExceptionController {
         @GetMapping("/test/not-found")
@@ -108,6 +124,10 @@ class BoardRestExceptionHandlerTest {
         @GetMapping("/test/mail-failure")
         public void mailFailure() {
             throw new MailSendException("el servidor SMTP no responde");
+        }
+        @GetMapping("/test/no-resource")
+        public void noResource() throws NoResourceFoundException {
+            throw new NoResourceFoundException(HttpMethod.GET, "/v3/api-docs", "No static resource v3/api-docs.");
         }
         @GetMapping("/test/error")
         public void error() {
