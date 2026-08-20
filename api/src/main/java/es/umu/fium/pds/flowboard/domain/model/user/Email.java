@@ -1,14 +1,12 @@
 package es.umu.fium.pds.flowboard.domain.model.user;
 
 import es.umu.fium.pds.flowboard.domain.exceptions.EmailNotValidException;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.util.regex.Pattern;
 
 public class Email {
 
-    private static String EMAIL_REGEX = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
+    private static final String EMAIL_REGEX = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
     private static final Pattern PATTERN = Pattern.compile(EMAIL_REGEX);
 
     private final String value;

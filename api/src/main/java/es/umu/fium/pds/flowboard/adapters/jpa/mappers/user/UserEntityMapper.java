@@ -1,6 +1,6 @@
 package es.umu.fium.pds.flowboard.adapters.jpa.mappers.user;
 
-import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoard;
+import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoardEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.user.UserEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.mappers.board.BoardEntityMapper;
 import es.umu.fium.pds.flowboard.domain.model.board.Board;
@@ -31,10 +31,10 @@ public class UserEntityMapper {
         );
 
         //Mapear el mapa
-        List<UserBoard> userBoardsRelation = new ArrayList<>();
+        List<UserBoardEntity> userBoardsRelation = new ArrayList<>();
 
         for(Board board : user.getBoardSet()){
-            UserBoard ub = new UserBoard(userEntity, boardEntityMapper.toEntity(board), user.getBoards().get(board));
+            UserBoardEntity ub = new UserBoardEntity(userEntity, boardEntityMapper.toEntity(board), user.getBoards().get(board));
             userBoardsRelation.add(ub);
         }
         userEntity.setBoards(userBoardsRelation);
@@ -51,7 +51,7 @@ public class UserEntityMapper {
                 userEntity.isValidated()
         );
 
-        for (UserBoard ub : userEntity.getBoards()) {
+        for (UserBoardEntity ub : userEntity.getBoards()) {
             Board board = boardEntityMapper.toDomain(ub.getBoard());
             user.addBoard(board, ub.getRole());
         }

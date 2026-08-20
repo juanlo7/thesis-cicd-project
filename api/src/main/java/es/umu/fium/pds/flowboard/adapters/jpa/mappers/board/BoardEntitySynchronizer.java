@@ -1,7 +1,7 @@
 package es.umu.fium.pds.flowboard.adapters.jpa.mappers.board;
 
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.BoardEntity;
-import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoard;
+import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoardEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.cardlist.CardListEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.tag.TagEntity;
 import es.umu.fium.pds.flowboard.domain.model.board.Board;
@@ -41,7 +41,7 @@ public class BoardEntitySynchronizer {
         if (target.getMembers() == null) {
             target.setMembers(new ArrayList<>());
         }
-        Map<String, UserBoard> existingByUserId = target.getMembers().stream()
+        Map<String, UserBoardEntity> existingByUserId = target.getMembers().stream()
                 .collect(Collectors.toMap(
                         ub -> ub.getUser().getUserId(),
                         Function.identity(),
@@ -60,7 +60,7 @@ public class BoardEntitySynchronizer {
         });
         for (BoardMember member : source.getMembers()) {
             String userId = member.userId().value();
-            UserBoard existing = existingByUserId.get(userId);
+            UserBoardEntity existing = existingByUserId.get(userId);
             if (existing != null) {
                 existing.setRole(member.role());
             } else {
@@ -93,7 +93,7 @@ public class BoardEntitySynchronizer {
 
     public void prepareForDeletion(BoardEntity target) {
         if (target.getMembers() != null) {
-            for (UserBoard ub : target.getMembers()) {
+            for (UserBoardEntity ub : target.getMembers()) {
                 if (ub.getUser() != null && ub.getUser().getBoards() != null) {
                     ub.getUser().getBoards().remove(ub);
                 }

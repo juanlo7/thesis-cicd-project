@@ -9,7 +9,7 @@ import jakarta.persistence.*;
 //Tabla de relación entre usuarios y tableros
 @Entity
 @Table(name = "user_board")
-public class UserBoard {
+public class UserBoardEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -27,10 +27,10 @@ public class UserBoard {
     @Enumerated(EnumType.STRING)
     private BoardRole role;
 
-    public UserBoard() {
+    public UserBoardEntity() {
     }
 
-    public UserBoard(UserEntity user, BoardEntity board, BoardRole role) {
+    public UserBoardEntity(UserEntity user, BoardEntity board, BoardRole role) {
         this.user = user;
         this.board = board;
         this.role = role;
