@@ -25,6 +25,20 @@ public class BoardEntity {
     private List<UserBoardEntity> members;
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    // DEUDA CONSCIENTE. Hibernate avisa en cada arranque:
+    //   HHH160246: Association '...BoardEntity.lists' is 'mappedBy' another entity and should not
+    //   specify an '@OrderColumn' (use '@OrderBy' instead)
+    //
+    // El aviso es correcto, pero @OrderBy NO es un reemplazo directo aqui. `list_order` es una
+    // columna real de card_list_entity (V1__initial_schema.sql) que hoy escribe y lee el propio
+    // @OrderColumn; ningun campo de CardListEntity la mapea. Cambiar a @OrderBy exigiria mapearla
+    // como campo escribible y pasar a asignar el indice a mano en BoardEntitySynchronizer, que ya
+    // borra y reinserta el tablero entero en cada guardado. Es decir: tocar la persistencia y el
+    // orden de las listas, que es funcionalidad verificada, para silenciar un aviso.
+    //
+    // Se deja documentado en lugar de corregido, igual que la excepcion de Page/Pageable en la
+    // regla de ArchUnit: mas honesto que un arreglo transversal sin relacion con el objeto del
+    // trabajo, y mas honesto que callar el aviso.
     @OrderColumn(name = "list_order")
     private List<CardListEntity> lists;
 
