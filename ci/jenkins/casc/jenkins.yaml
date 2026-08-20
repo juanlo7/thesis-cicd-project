@@ -1,0 +1,187 @@
+# =====================================================================================
+# Configuracion del servidor como codigo (Jenkins Configuration as Code).
+#
+# §1.1 del diseno: "el proceso se define como codigo y se versiona junto con la aplicacion".
+# Un Jenkins configurado a mano por la interfaz contradiria de frente ese principio: la
+# configuracion viviria solo dentro de un volumen, no seria revisable, no quedaria sujeta al
+# control de cambios y no podria reconstruirse. Este fichero es la definicion completa del
+# servidor; el volumen jenkins-home solo guarda lo que se genera al usarlo (historico de
+# builds, indice de ramas, identidad de la instancia).
+#
+# Se monta en SOLO LECTURA a proposito. Todo lo que se cambie por la interfaz se perdera en
+# el proximo arranque, y eso es exactamente lo que se busca: la fuente de verdad es este
+# fichero, no la pantalla.
+#
+# Interpolacion: `${NOMBRE}` se resuelve contra las variables de entorno del contenedor y
+# contra los ficheros de /run/secrets/<nombre>, que es donde el compose deja los secretos.
+# Ningun valor sensible aparece escrito aqui.
+# =====================================================================================
+
+jenkins:
+  systemMessage: >
+    FlowBoard - servidor de integracion continua del TFG.
+    Configurado integramente desde ci/jenkins/casc/jenkins.yaml; los cambios hechos por esta
+    interfaz no sobreviven a un reinicio.
+
+  # ---------------------------------------------------------------------------------------
+  # Cero ejecutores en el controlador. Es la decision de separar controlador y agente llevada
+  # a la practica y no solo enunciada: sin ejecutores, ningun build PUEDE correr aqui. Es
+  # ademas la recomendacion oficial de Jenkins, por seguridad --un build en el controlador
+  # tiene acceso a su sistema de ficheros y a todas sus credenciales-- y por aislamiento.
+  # ---------------------------------------------------------------------------------------
+  numExecutors: 0
+  mode: EXCLUSIVE
+  labelString: "controlador"
+
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${jenkins_admin_password}"
+
+  authorizationStrategy:
+    # Nombre poco afortunado pero es el simbolo real de
+    # hudson.security.FullControlOnceLoggedInAuthorizationStrategy: quien inicie sesion tiene
+    # control total, y sin sesion no se ve nada. Basta para un servidor de un solo usuario;
+    # repartir permisos por rol (plugin matrix-auth) seria ruido en este trabajo.
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+  # ---------------------------------------------------------------------------------------
+  # El agente permanente, declarado. Este nodo es la razon de haber elegido lanzador SSH en
+  # lugar de agente entrante (JNLP): el agente entrante necesita un secreto que Jenkins genera
+  # al crear el nodo, de modo que habria que copiarlo a mano en el contenedor del agente y la
+  # configuracion dejaria de ser reproducible desde cero. Con SSH, el nodo entero cabe aqui y
+  # la clave privada es una credencial mas.
+  # ---------------------------------------------------------------------------------------
+  nodes:
+    - permanent:
+        name: "agente-docker"
+        nodeDescription: "Construccion y pruebas. Habla con el demonio de Docker del anfitrion."
+        labelString: "docker maven"
+        remoteFS: "/home/jenkins/agent"
+        numExecutors: 2
+        mode: NORMAL
+        retentionStrategy: "always"
+        launcher:
+          ssh:
+            host: "agent"
+            port: 22
+            credentialsId: "agente-ssh"
+            # No se verifica la clave de host. Es admisible AQUI y solo aqui: los dos extremos
+            # son contenedores del mismo anfitrion unidos por una red puente privada, y el
+            # nombre `agent` lo resuelve el DNS interno de Compose. En una instalacion real,
+            # donde el agente es una maquina alcanzable por la red, esta eleccion no seria
+            # defendible y habria que fijar la clave conocida.
+            sshHostKeyVerificationStrategy:
+              nonVerifyingKeyVerificationStrategy: {}
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          # Token de GitHub. Es *fine-grained*, limitado al unico repositorio del proyecto, y
+          # lleva exactamente cuatro permisos: Metadata (lectura), Contents (lectura),
+          # Pull requests (lectura) y Commit statuses (LECTURA Y ESCRITURA). El ultimo es el
+          # que hace posible la proteccion de rama de §1.4: sin escritura de estados, Jenkins
+          # no podria decirle a GitHub si la rama pasa las verificaciones, y ese requisito del
+          # diseno se quedaria sin implementar.
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github-flowboard"
+              username: "${GITHUB_USER}"
+              password: "${github_token}"
+              description: "Token fine-grained acotado al repositorio de FlowBoard"
+
+          # Token de ANALISIS de proyecto de SonarQube, no un token de usuario: solo puede
+          # enviar resultados del proyecto flowboard.
+          - string:
+              scope: GLOBAL
+              id: "sonarqube-token"
+              secret: "${sonarqube_token}"
+              description: "Token de analisis del proyecto flowboard"
+
+          # Clave privada con la que el controlador se conecta al agente.
+          - basicSSHUserPrivateKey:
+              scope: SYSTEM
+              id: "agente-ssh"
+              username: "jenkins"
+              description: "Lanzador SSH del agente permanente"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${agent_ssh_key}"
+
+security:
+  # Los scripts de Job DSL de este fichero los escribe el propio proyecto y llegan por una via
+  # versionada y de solo lectura, no por la interfaz. Exigirles aprobacion manual obligaria a
+  # un paso por pantalla en cada arranque limpio, que es justo lo que se pretende evitar.
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+
+unclassified:
+  # Necesario para que los enlaces que Jenkins publica --entre ellos el del estado de cada
+  # commit en GitHub-- apunten a una direccion alcanzable, y para que SonarQube sepa a donde
+  # devolver el resultado de la puerta de calidad.
+  location:
+    url: "${JENKINS_URL_EXTERNAL}"
+
+  sonarGlobalConfiguration:
+    # Habilita `withSonarQubeEnv`, que inyecta la URL y el token en la etapa de analisis para
+    # que ci/analyze.sh no tenga que conocerlos.
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQube local"
+        serverUrl: "${SONAR_URL}"
+        credentialsId: "sonarqube-token"
+        triggers:
+          skipScmCause: false
+          skipUpstreamCause: false
+
+jobs:
+  # ---------------------------------------------------------------------------------------
+  # Un unico job Multibranch, declarado con Job DSL desde este mismo fichero.
+  #
+  # Multibranch y no un job por rama porque §1.4 exige que al abrir una rama de funcionalidad
+  # se ejecuten las verificaciones: con jobs sueltos habria que crear uno a mano cada vez, lo
+  # que es inviable y contradice la automatizacion que el propio diseno defiende. Aqui las
+  # ramas se descubren solas y cada una ejecuta el Jenkinsfile que lleva dentro.
+  # ---------------------------------------------------------------------------------------
+  - script: >
+      multibranchPipelineJob('flowboard') {
+        displayName('FlowBoard')
+        description('Pipeline de FlowBoard. Las etapas las define el Jenkinsfile de cada rama.')
+
+        branchSources {
+          github {
+            id('flowboard-github')
+            scanCredentialsId('github-flowboard')
+            repoOwner('${GITHUB_OWNER}')
+            repository('${GITHUB_REPO}')
+            buildOriginBranch(true)
+            buildOriginBranchWithPR(false)
+            buildOriginPRMerge(true)
+            buildOriginPRHead(false)
+            buildForkPRMerge(false)
+            buildForkPRHead(false)
+          }
+        }
+
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('Jenkinsfile')
+          }
+        }
+
+        triggers {
+          periodicFolderTrigger {
+            interval('${INDEX_INTERVAL}')
+          }
+        }
+
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(10)
+          }
+        }
+      }

@@ -36,6 +36,13 @@ services:
       - sonarqube_data:/opt/sonarqube/data
       - sonarqube_extensions:/opt/sonarqube/extensions
       - sonarqube_logs:/opt/sonarqube/logs
+    extra_hosts:
+      # La puerta de calidad del pipeline no se consulta en bucle: SonarQube avisa a Jenkins
+      # mediante un webhook cuando el analisis termina. Para que ese aviso salga de este
+      # contenedor y llegue al controlador --que publica su interfaz en el puerto 8090 del
+      # anfitrion-- hace falta resolver `host.docker.internal` a la pasarela de la red puente.
+      # Sin esta linea, `waitForQualityGate` esperaria hasta agotar el tiempo de espera.
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
   db:

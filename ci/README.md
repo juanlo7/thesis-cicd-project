@@ -7,6 +7,7 @@ el proyecto y queda sujeto al mismo control de cambios*.
 
 ```
 ci/
+├── jenkins/        servidor de integración continua: controlador y agente (§4.3)
 ├── sonarqube/      servidor de análisis estático (§2.2)
 ├── registry/       registro local de imágenes (§1.4)
 └── environments/   los tres entornos de despliegue (§3.2)
@@ -30,11 +31,16 @@ Los ficheros `*.env` con credenciales **no** se versionan; se versionan sus plan
 | 8081 | Entorno de **desarrollo** |
 | 8082 | Entorno de **preproducción** |
 | 8083 | Entorno de **producción** |
+| 8090 | Jenkins |
 | 9000 | SonarQube |
 
 Los contenedores de PostgreSQL de los tres entornos **no publican** su puerto: la
 aplicación los alcanza por la red interna de Compose. El del bucle local sí lo publica
 (5432), porque ahí la base de datos se inspecciona a mano.
+
+El agente de Jenkins tampoco publica ninguno: el controlador lo alcanza por SSH a través de la
+red interna de Compose. Y el puerto 50000, el de los agentes entrantes, no se abre porque aquí
+no hay ninguno.
 
 ---
 
@@ -54,7 +60,26 @@ curl -s http://localhost:5000/v2/_catalog
 for e in development staging production; do
   cp ci/environments/$e.env.example ci/environments/$e.env    # y edítalo
 done
+
+# 4. Servidor de integración continua
+./ci/jenkins/init-secrets.sh     # genera la clave del agente y avisa de lo que falta rellenar
+docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -d --build
+curl -sf -o /dev/null http://localhost:8090/login && echo "Jenkins arriba"
 ```
+
+`init-secrets.sh` es idempotente y hace tres cosas: crea `jenkins.env` a partir de la plantilla,
+lee el GID real del grupo `docker` de la máquina —el agente lo necesita para poder usar el socket
+montado— y genera el par de claves con el que el controlador lanza el agente. Deja preparados, y
+vacíos, los tres secretos que hay que rellenar a mano: la contraseña del administrador, el token
+*fine-grained* de GitHub y el token de análisis de SonarQube.
+
+Todo el servidor está definido en [`ci/jenkins/casc/jenkins.yaml`](jenkins/casc/jenkins.yaml), que
+se monta en **solo lectura**: lo que se toque por la interfaz no sobrevive a un reinicio. Para
+cambiar la configuración se edita ese fichero y se reinicia el controlador.
+
+> La puerta de calidad necesita que SonarQube avise a Jenkins cuando termina de procesar un
+> análisis. Configúralo una vez en *Administration → Configuration → Webhooks*, apuntando a
+> `http://host.docker.internal:8090/sonarqube-webhook/`.
 
 ## Analizar
 
