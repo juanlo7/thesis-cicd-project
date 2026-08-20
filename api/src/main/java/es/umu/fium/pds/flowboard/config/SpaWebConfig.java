@@ -30,7 +30,7 @@ public class SpaWebConfig implements WebMvcConfigurer {
 
     /** Rutas que jamas deben caer en el fallback de la SPA. */
     private static final List<String> EXCLUDED_PREFIXES =
-            List.of("api/", "v3/api-docs", "swagger-ui", "webjars/", "h2-console");
+            List.of("api/", "actuator", "v3/api-docs", "swagger-ui", "webjars/");
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
