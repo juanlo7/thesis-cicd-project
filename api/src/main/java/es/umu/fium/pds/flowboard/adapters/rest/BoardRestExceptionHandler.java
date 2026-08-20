@@ -15,6 +15,7 @@ import org.springframework.mail.MailException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 
@@ -86,6 +87,34 @@ public class BoardRestExceptionHandler {
                         Instant.now().toString(),
                         HttpStatus.FORBIDDEN.value(),
                         HttpStatus.FORBIDDEN.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
+    /**
+     * Ruta inexistente que no puede caer en el fallback de la SPA.
+     *
+     * <p>SpaWebConfig devuelve index.html para cualquier ruta que no exista, salvo bajo los
+     * prefijos excluidos ({@code api/}, {@code actuator}, {@code v3/api-docs},
+     * {@code swagger-ui}, {@code webjars/}), donde devuelve {@code null} a proposito para que una
+     * ruta de API inexistente no responda 200 con la SPA. Ese {@code null} se traduce en una
+     * {@code NoResourceFoundException} que, sin este manejador, caia en el generico de
+     * {@code Exception} y salia como <strong>500</strong>.
+     *
+     * <p>El efecto solo era visible en los prefijos publicos y sin controlador propio
+     * ({@code /webjars/**}, {@code /swagger-ui/**}, {@code /v3/api-docs}); bajo {@code /api/} y
+     * {@code /actuator} las reglas de autorizacion responden 401 antes de llegar aqui. Lo destapo
+     * el entorno de produccion, que desactiva SpringDoc por configuracion: al dejar de existir el
+     * controlador, {@code /v3/api-docs} pasaba a devolver un 500 en lugar de un 404 limpio.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleNoResource(NoResourceFoundException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.NOT_FOUND.value(),
+                        HttpStatus.NOT_FOUND.getReasonPhrase(),
                         ex.getMessage(),
                         req.getRequestURI()
                 ));
