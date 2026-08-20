@@ -1,7 +1,7 @@
 package es.umu.fium.pds.flowboard.adapters.jpa.entity.user;
 
 
-import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoard;
+import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoardEntity;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -18,14 +18,14 @@ public class UserEntity {
     private String email;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
-    private List<UserBoard> boards;
+    private List<UserBoardEntity> boards;
 
     private String passwordHash;
 
     private boolean validated;
 
 
-    public UserEntity(String userId, String name, String email, List<UserBoard> boards, String passwordHash, boolean validated){
+    public UserEntity(String userId, String name, String email, List<UserBoardEntity> boards, String passwordHash, boolean validated){
         this.userId = userId;
         this.name = name;
         this.email = email;
@@ -63,11 +63,11 @@ public class UserEntity {
         this.email = email;
     }
 
-    public List<UserBoard> getBoards() {
+    public List<UserBoardEntity> getBoards() {
         return boards;
     }
 
-    public void setBoards(List<UserBoard> boards) {
+    public void setBoards(List<UserBoardEntity> boards) {
         this.boards = boards;
     }
 

@@ -1,7 +1,7 @@
 package es.umu.fium.pds.flowboard.adapters.jpa.mappers.board;
 
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.BoardEntity;
-import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoard;
+import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.UserBoardEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.cardlist.CardListEntity;
 import es.umu.fium.pds.flowboard.adapters.jpa.entity.board.tag.TagEntity;
 import es.umu.fium.pds.flowboard.domain.model.board.Board;
@@ -51,7 +51,7 @@ public class BoardEntityMapper {
                 new ArrayList<>()
         );
 
-        List<UserBoard> members = board.getMembers().stream()
+        List<UserBoardEntity> members = board.getMembers().stream()
                 .map(m -> memberEntityMapper.toEntity(m, boardEntity))
                 .toList();
 

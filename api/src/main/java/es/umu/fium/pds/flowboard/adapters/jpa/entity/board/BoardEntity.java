@@ -22,7 +22,7 @@ public class BoardEntity {
     private String ownerId;
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<UserBoard> members;
+    private List<UserBoardEntity> members;
 
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderColumn(name = "list_order")
@@ -35,7 +35,7 @@ public class BoardEntity {
     }
 
     public BoardEntity(String id, String name, BoardState state, String ownerId,
-                       List<UserBoard> members, List<CardListEntity> lists,
+                       List<UserBoardEntity> members, List<CardListEntity> lists,
                        List<TagEntity> tags) {
         this.id = id;
         this.name = name;
@@ -78,11 +78,11 @@ public class BoardEntity {
         this.ownerId = ownerId;
     }
 
-    public List<UserBoard> getMembers() {
+    public List<UserBoardEntity> getMembers() {
         return members;
     }
 
-    public void setMembers(List<UserBoard> members) {
+    public void setMembers(List<UserBoardEntity> members) {
         this.members = members;
     }
 
