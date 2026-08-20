@@ -1,0 +1,59 @@
+# Entorno de desarrollo local: la aplicacion y su base de datos.
+#
+# Los tres entornos del pipeline (desarrollo, preproduccion y produccion) tendran cada uno
+# su propio fichero, con su red, sus puertos y su volumen, conforme al principio de
+# aislamiento entre entornos. Este compose es solo para trabajar en local.
+#
+# Las variables se toman de `development.env`. Docker Compose solo carga automaticamente un
+# fichero llamado `.env`, asi que hay que pasarlo de forma explicita, y la opcion va ANTES
+# del subcomando:
+#
+#   docker compose --env-file development.env up -d --build
+#   curl http://localhost:8080/actuator/health
+
+name: flowboard-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-flowboard}
+      POSTGRES_USER: ${DB_USER:-flowboard}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-flowboard}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-flowboard} -d ${DB_NAME:-flowboard}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        # La aplicacion arranca con ddl-auto: validate y Flyway, asi que necesita la base de
+        # datos aceptando conexiones, no solo el contenedor creado.
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-flowboard}
+      DB_USER: ${DB_USER:-flowboard}
+      DB_PASSWORD: ${DB_PASSWORD:-flowboard}
+      # Sin valor por defecto a proposito: si falta, la aplicacion no arranca en lugar de
+      # firmar tokens con una clave previsible.
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?define JWT_SECRET_KEY en development.env y arranca con --env-file development.env}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  db-data:

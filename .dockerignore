@@ -1,0 +1,49 @@
+# Contexto de construccion minimo. Sin esto, `docker build` arrastra frontend/node_modules
+# entero (cientos de megabytes) y la construccion se vuelve lentisima.
+
+.git/
+.gitignore
+
+# Salidas de compilacion: la imagen las genera de cero
+target/
+build/
+**/target/
+node_modules/
+**/node_modules/
+frontend/node/
+frontend/dist/
+*.tsbuildinfo
+
+# Secretos y datos locales
+*.env
+!*.env.example
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Material de redaccion del TFG
+docs/
+
+# Cliente JavaFX heredado: fuera del build por defecto
+client/
+
+# IDE y sistema operativo
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+*.log
+
+# Ficheros que no intervienen en la construccion
+compose.yaml
+Dockerfile
+.dockerignore
+run.sh
+run.bat
+README.md
+HELP.md
