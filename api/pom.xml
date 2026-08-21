@@ -39,13 +39,6 @@
 		-->
 		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 		<!--
-			Interruptor de la primera tanda de pruebas. A `false` por defecto, de modo que el
-			bucle local (`mvn test`, `mvn verify`, `mvn package`) sigue ejecutandolo todo; el
-			pipeline lo pone a `true` en la etapa de integracion para no repetir lo ya hecho.
-		-->
-		<skip.unit.tests>false</skip.unit.tests>
-
-		<!--
 			Las dos rutas, separadas por coma: desde que las pruebas estan repartidas entre
 			Surefire y Failsafe, indicar solo la primera dejaria fuera del analisis los
 			resultados de las de integracion.
@@ -293,6 +286,44 @@
 				</plugins>
 			</build>
 		</profile>
+
+		<!--
+			Interruptor de la primera tanda de pruebas, para la etapa de integracion del
+			pipeline:
+
+				./mvnw -pl api -am verify -Dskip.unit.tests=true
+
+			Va como perfil y no como un `<skipTests>` en la configuracion de Surefire, que era
+			lo primero que se intento. Un `<skipTests>` escrito en el POM sustituye al parametro
+			que el complemento asocia a la propiedad de usuario `skipTests`, de modo que
+			`-DskipTests` deja de tener efecto: la etapa de construccion ejecutaba las pruebas
+			que creia estar saltandose, y las repetia despues la etapa siguiente. Un perfil no
+			toca ese parametro mientras no se active, asi que `-DskipTests` sigue funcionando
+			como siempre.
+
+			La activacion exige el valor `true` explicito, de forma que `-Dskip.unit.tests=false`
+			signifique lo que aparenta y no active nada.
+		-->
+		<profile>
+			<id>sin-pruebas-unitarias</id>
+			<activation>
+				<property>
+					<name>skip.unit.tests</name>
+					<value>true</value>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<skipTests>true</skipTests>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 	</profiles>
 
 	<build>
@@ -324,7 +355,6 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
-					<skipTests>${skip.unit.tests}</skipTests>
 					<excludes>
 						<!-- Las dos de Testcontainers y la de Cucumber, que tambien lo usa. -->
 						<exclude>**/*IntegrationTest.java</exclude>
