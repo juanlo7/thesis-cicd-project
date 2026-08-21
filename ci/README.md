@@ -179,8 +179,15 @@ binario distinto del verificado.
 **Promocionar es un avance rápido**, y nada más:
 
 ```bash
-git push origin development:staging      # y, cuando toque, staging:production
+git fetch origin
+git push origin origin/development:refs/heads/staging      # y, cuando toque, staging -> production
 ```
+
+> **Nombra el origen explícitamente.** `git push origin development:staging` empuja tu rama
+> **local**, y con un clon desactualizado promociona una versión antigua sin que nada avise. La
+> puerta tampoco avisa, y no por un fallo suyo: ese commit fue construido y está en verde, así que
+> cumple la regla. Garantiza que lo que promocionas **ha sido verificado**, no que sea **lo
+> último**.
 
 Jenkins descubre la rama, **se salta las etapas de verificación** —ese commit ya se verificó
 entero en `development`— y despliega la misma imagen. De ahí que promocionar cueste segundos.
