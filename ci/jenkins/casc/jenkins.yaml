@@ -102,6 +102,36 @@ credentials:
               secret: "${sonarqube_token}"
               description: "Token de analisis del proyecto flowboard"
 
+          # Configuracion de cada entorno de despliegue: contrasena de su base de datos y
+          # clave de firma de sus JWT. Credenciales de tipo FICHERO y no de texto, porque es
+          # un fichero lo que `docker compose --env-file` espera; `withCredentials` lo escribe
+          # en una ruta temporal, lo enmascara en la traza y lo borra al salir de la etapa.
+          #
+          # `secretBytes` espera base64, de ahi que el secreto que llega ya venga codificado
+          # (lo hace init-secrets.sh). El contenido viaja DENTRO del secreto, no por
+          # referencia: editar un fichero de entorno obliga a reejecutar el script y a recrear
+          # el controlador.
+          - file:
+              scope: GLOBAL
+              id: "entorno-development"
+              fileName: "development.env"
+              secretBytes: "${entorno_development_b64}"
+              description: "Configuracion del entorno de desarrollo"
+
+          - file:
+              scope: GLOBAL
+              id: "entorno-staging"
+              fileName: "staging.env"
+              secretBytes: "${entorno_staging_b64}"
+              description: "Configuracion del entorno de preproduccion"
+
+          - file:
+              scope: GLOBAL
+              id: "entorno-production"
+              fileName: "production.env"
+              secretBytes: "${entorno_production_b64}"
+              description: "Configuracion del entorno de produccion"
+
           # Clave privada con la que el controlador se conecta al agente.
           - basicSSHUserPrivateKey:
               scope: SYSTEM
@@ -187,6 +217,42 @@ jobs:
         orphanedItemStrategy {
           discardOldItems {
             numToKeep(10)
+          }
+        }
+      }
+
+  # ---------------------------------------------------------------------------------------
+  # Reversion de un entorno a una version anterior (§3.5).
+  #
+  # Job suelto y no una etapa del pipeline: revertir es una decision de operacion, no una fase
+  # del flujo. Cuando hace falta, lo que hay es una version mala desplegada y ninguna ganas de
+  # inventarse un commit para poder lanzar un build.
+  #
+  # Las etiquetas del artefacto son commits, y las imagenes siguen en el registro, asi que
+  # revertir es volver a desplegar una etiqueta anterior. Los parametros los declara el propio
+  # `ci/Jenkinsfile.revertir`, de modo que viven versionados junto al proceso (§1.1). El
+  # efecto secundario conocido es que el formulario no aparece hasta la primera ejecucion:
+  # Jenkins no conoce los parametros de un pipeline declarativo hasta haberlo ejecutado una
+  # vez. Se prefiere eso a declararlos tambien aqui y tener dos sitios que mantener de acuerdo.
+  # ---------------------------------------------------------------------------------------
+  - script: >
+      pipelineJob('revertir') {
+        displayName('Revertir un entorno')
+        description('Vuelve a desplegar una etiqueta anterior de la imagen. No reconstruye nada: la imagen sigue en el registro.')
+
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
+                  credentials('github-flowboard')
+                }
+                branch('development')
+              }
+            }
+            scriptPath('ci/Jenkinsfile.revertir')
+            lightweight(true)
           }
         }
       }
