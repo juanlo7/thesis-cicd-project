@@ -116,51 +116,79 @@ pipeline {
             }
         }
 
-        // ---------------------------------------------------------------------------------
-        // DESVIACION CONSCIENTE RESPECTO A §1.2, que situa el analisis estatico ANTES de las
-        // pruebas.
+        // =============================================================================
+        // SonarQube es un recurso COMPARTIDO por todas las ramas, y conviene decirlo de forma
+        // explicita en lugar de confiar en que no coincidan.
         //
-        // Aqui no puede ir ahi: el analisis consume el informe de cobertura de JaCoCo y los
-        // informes de Surefire y Failsafe, que solo existen una vez ejecutadas las pruebas.
-        // Lanzarlo antes significaria enviar a SonarQube un analisis sin cobertura y sin
-        // resultados de prueba, es decir, vaciar de contenido la puerta de calidad definida
-        // en el incremento anterior.
+        // Su edicion Community no analiza por rama: todas escriben en el MISMO proyecto. Dos
+        // analisis simultaneos se rechazan con "Date of analysis cannot be older than the date
+        // of the last known analysis on this project", y eso ocurrio en cuanto dos ramas se
+        // construyeron a la vez en los dos ejecutores del agente.
         //
-        // El principio de §1.2 --coste creciente, detenerse cuanto antes-- se respeta donde
-        // importa: la puerta sigue parando el proceso antes de construir ninguna imagen y
-        // antes de desplegar nada. Lo que cambia es el orden relativo de dos etapas de
-        // verificacion, no el criterio.
-        // ---------------------------------------------------------------------------------
-        stage('Analisis estatico') {
+        // El cerrojo abarca el analisis Y la puerta, y no solo el analisis, porque la puerta
+        // lee el resultado de ESE analisis: mantenerlo tomado hasta haberlo consultado evita
+        // depender de como resuelva `waitForQualityGate` un proyecto que ha cambiado por debajo.
+        //
+        // Se prefiere a bajar el agente a un ejecutor, que era el otro arreglo posible. Aquel
+        // serializaria todo el pipeline --pruebas incluidas-- para evitar un conflicto que solo
+        // afecta a dos etapas, y ademas dejaria de proteger nada en cuanto hubiera un segundo
+        // agente, porque el limite seria por agente y el recurso es global.
+        // =============================================================================
+        stage('Analisis y puerta de calidad') {
             when {
-                // Mismo motivo: el analisis de este commit ya esta en SonarQube.
                 not { anyOf { branch 'staging'; branch 'production' } }
             }
-            steps {
-                // Inyecta la URL del servidor y el token de la credencial `sonarqube-token`,
-                // de forma que el script no necesita conocer ninguno de los dos.
-                withSonarQubeEnv('SonarQube local') {
-                    // El mismo script que se usa en local, con la opcion que evita repetir la
-                    // construccion y las pruebas ya hechas en las etapas anteriores.
-                    sh 'SONAR_TOKEN="$SONAR_AUTH_TOKEN" ./ci/analyze.sh --skip-build'
+            options {
+                lock(resource: 'sonarqube', inversePrecedence: true)
+            }
+            stages {
+            // ---------------------------------------------------------------------------------
+            // DESVIACION CONSCIENTE RESPECTO A §1.2, que situa el analisis estatico ANTES de las
+            // pruebas.
+            //
+            // Aqui no puede ir ahi: el analisis consume el informe de cobertura de JaCoCo y los
+            // informes de Surefire y Failsafe, que solo existen una vez ejecutadas las pruebas.
+            // Lanzarlo antes significaria enviar a SonarQube un analisis sin cobertura y sin
+            // resultados de prueba, es decir, vaciar de contenido la puerta de calidad definida
+            // en el incremento anterior.
+            //
+            // El principio de §1.2 --coste creciente, detenerse cuanto antes-- se respeta donde
+            // importa: la puerta sigue parando el proceso antes de construir ninguna imagen y
+            // antes de desplegar nada. Lo que cambia es el orden relativo de dos etapas de
+            // verificacion, no el criterio.
+            // ---------------------------------------------------------------------------------
+            stage('Analisis estatico') {
+                when {
+                    // Mismo motivo: el analisis de este commit ya esta en SonarQube.
+                    not { anyOf { branch 'staging'; branch 'production' } }
+                }
+                steps {
+                    // Inyecta la URL del servidor y el token de la credencial `sonarqube-token`,
+                    // de forma que el script no necesita conocer ninguno de los dos.
+                    withSonarQubeEnv('SonarQube local') {
+                        // El mismo script que se usa en local, con la opcion que evita repetir la
+                        // construccion y las pruebas ya hechas en las etapas anteriores.
+                        sh 'SONAR_TOKEN="$SONAR_AUTH_TOKEN" ./ci/analyze.sh --skip-build'
+                    }
                 }
             }
-        }
 
-        // La puerta no se consulta en bucle: SonarQube avisa a Jenkins por un webhook cuando
-        // termina de procesar el analisis (configurado hacia host.docker.internal:8090). Es el
-        // mecanismo previsto por la herramienta y no gasta ciclos esperando.
-        stage('Puerta de calidad') {
-            when {
-                // Mismo motivo: la puerta ya se atraveso cuando este commit paso por development.
-                not { anyOf { branch 'staging'; branch 'production' } }
-            }
-            steps {
-                // Tiempo de espera propio, mas corto que el del pipeline: si el webhook no
-                // llega, el fallo debe ser reconocible y no un build colgado media hora.
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+            // La puerta no se consulta en bucle: SonarQube avisa a Jenkins por un webhook cuando
+            // termina de procesar el analisis (configurado hacia host.docker.internal:8090). Es el
+            // mecanismo previsto por la herramienta y no gasta ciclos esperando.
+            stage('Puerta de calidad') {
+                when {
+                    // Mismo motivo: la puerta ya se atraveso cuando este commit paso por development.
+                    not { anyOf { branch 'staging'; branch 'production' } }
                 }
+                steps {
+                    // Tiempo de espera propio, mas corto que el del pipeline: si el webhook no
+                    // llega, el fallo debe ser reconocible y no un build colgado media hora.
+                    timeout(time: 10, unit: 'MINUTES') {
+                        waitForQualityGate abortPipeline: true
+                    }
+                }
+            }
             }
         }
 
