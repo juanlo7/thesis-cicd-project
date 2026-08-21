@@ -99,7 +99,8 @@ docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -
 > La API de webhooks exige credenciales de administrador, que no se guardan en ningún sitio.
 
 > **La regla de protección de rama.** En GitHub, *Settings → Rules → Rulesets*: petición de fusión
-> obligatoria, el *check* `continuous-integration/jenkins/branch` en verde, rama al día, y ni
+> obligatoria, el *check* `continuous-integration/jenkins/pr-merge` en verde —ese, y no el de las
+> ramas: Jenkins publica un contexto distinto al construir una fusión—, rama al día, y ni
 > borrado ni reescritura, sobre `development`, `staging` y `production`. **Sin excepciones**: un
 > *bypass* para el propietario dejaría fusionar en rojo. No la aplica el pipeline a propósito —el
 > token del servidor no tiene permiso de administración—, porque el servidor vigilado no debe poder
