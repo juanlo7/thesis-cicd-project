@@ -52,6 +52,17 @@ credentials-binding:728.v902a_273b_8947
 # Aporta `withSonarQubeEnv` y `waitForQualityGate`, es decir, la puerta de calidad como etapa.
 sonar:2.18.3
 
+# --- Exclusion mutua sobre recursos compartidos ----------------------------------------------
+# Aporta el paso `lock`. Hace falta porque SonarQube en su edicion Community no analiza por
+# rama: todas escriben en el mismo proyecto, y dos analisis simultaneos se rechazan con
+# "Date of analysis cannot be older than the date of the last known analysis on this project".
+# Ocurrio en cuanto dos ramas se construyeron a la vez en los dos ejecutores del agente.
+#
+# Se prefiere a bajar el agente a un ejecutor: eso serializaria TODO el pipeline para evitar un
+# conflicto que solo afecta a una etapa, y ademas dejaria de funcionar en cuanto hubiera un
+# segundo agente, porque el limite seria por agente y no global.
+lockable-resources:1539.v4db_b_fc1cc115
+
 # --- Calidad de vida en la traza -------------------------------------------------------------
 timestamper:1.30
 ws-cleanup:0.49
