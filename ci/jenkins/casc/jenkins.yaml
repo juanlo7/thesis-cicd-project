@@ -120,9 +120,14 @@ security:
     useScriptSecurity: false
 
 unclassified:
-  # Necesario para que los enlaces que Jenkins publica --entre ellos el del estado de cada
-  # commit en GitHub-- apunten a una direccion alcanzable, y para que SonarQube sepa a donde
-  # devolver el resultado de la puerta de calidad.
+  # Direccion con la que Jenkins se nombra a si mismo en los enlaces que publica, entre ellos
+  # el del estado de cada commit en GitHub. Es la que abre una PERSONA en su navegador, asi que
+  # va `localhost` y no `host.docker.internal`: ese nombre solo lo resuelven los contenedores,
+  # y un enlace con el llevaria a una pagina que no carga.
+  #
+  # No interviene en el aviso de la puerta de calidad: la direccion de vuelta la guarda
+  # SonarQube en su propio webhook, y esa si tiene que ser `host.docker.internal` porque quien
+  # llama es su contenedor.
   location:
     url: "${JENKINS_URL_EXTERNAL}"
 
