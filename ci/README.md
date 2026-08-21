@@ -79,11 +79,31 @@ vacíos, los tres secretos que hay que rellenar a mano: la contraseña del admin
 
 Todo el servidor está definido en [`ci/jenkins/casc/jenkins.yaml`](jenkins/casc/jenkins.yaml), que
 se monta en **solo lectura**: lo que se toque por la interfaz no sobrevive a un reinicio. Para
-cambiar la configuración se edita ese fichero y se reinicia el controlador.
+cambiar la configuración se edita ese fichero y se recarga:
 
-> La puerta de calidad necesita que SonarQube avise a Jenkins cuando termina de procesar un
-> análisis. Configúralo una vez en *Administration → Configuration → Webhooks*, apuntando a
-> `http://host.docker.internal:8090/sonarqube-webhook/`.
+```bash
+# Cambio solo en jenkins.yaml: basta con recargar
+curl -su admin:<contrasena> -X POST http://localhost:8090/configuration-as-code/reload
+
+# Cambio en jenkins.env: hay que RECREAR el contenedor, no reiniciarlo.
+# Las variables de entorno se fijan al crearlo, y la recarga no las ve.
+docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -d controller
+```
+
+### Dos pasos que no automatiza nada, y por qué
+
+> **El aviso de SonarQube a Jenkins.** La puerta de calidad espera a que SonarQube avise cuando
+> termina de procesar un análisis. Se configura una vez en *Administration → Configuration →
+> Webhooks*, apuntando a `http://host.docker.internal:8090/sonarqube-webhook/` —con la barra
+> final, y con ese nombre y no `localhost`, porque quien llama es el contenedor de SonarQube—.
+> La API de webhooks exige credenciales de administrador, que no se guardan en ningún sitio.
+
+> **La regla de protección de rama.** En GitHub, *Settings → Rules → Rulesets*: petición de fusión
+> obligatoria, el *check* `continuous-integration/jenkins/branch` en verde, rama al día, y ni
+> borrado ni reescritura, sobre `development`, `staging` y `production`. **Sin excepciones**: un
+> *bypass* para el propietario dejaría fusionar en rojo. No la aplica el pipeline a propósito —el
+> token del servidor no tiene permiso de administración—, porque el servidor vigilado no debe poder
+> modificar su propia vigilancia.
 
 ## Analizar
 
