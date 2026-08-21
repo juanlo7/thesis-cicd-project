@@ -64,6 +64,34 @@ else
   echo "AGENT_SSH_PUBKEY=$PUBKEY" >> "$ENV_FILE"
 fi
 
+# --- Configuracion de los tres entornos de despliegue ----------------------------------------
+# El pipeline despliega con `docker compose --env-file`, y ese fichero lleva la contrasena de
+# la base de datos y la clave de firma de los JWT de cada entorno. Llega a Jenkins como una
+# credencial de tipo FICHERO, no como texto: asi `withCredentials` lo escribe en una ruta
+# temporal, lo enmascara en la traza y lo borra al terminar la etapa.
+#
+# JCasC declara esas credenciales con `secretBytes`, que espera base64. De ahi este paso: se
+# codifica cada fichero de entorno y el resultado se entrega como un secreto mas.
+#
+# Consecuencia que conviene tener presente: si se edita un fichero de entorno, hay que volver
+# a ejecutar este script Y recrear el controlador. El contenido viaja en el secreto, no por
+# referencia.
+ENTORNOS_DIR="$(cd "$JENKINS_DIR/../environments" && pwd)"
+for entorno in development staging production; do
+  origen="$ENTORNOS_DIR/$entorno.env"
+  destino="$SECRETS_DIR/entorno_${entorno}_b64"
+  if [[ -s "$origen" ]]; then
+    base64 -w0 < "$origen" > "$destino"
+    chmod 600 "$destino"
+  else
+    # Se crea vacio para que el compose no falle al montarlo; JCasC declarara la credencial
+    # con contenido vacio y el despliegue de ese entorno fallara de forma visible.
+    : > "$destino"
+    chmod 600 "$destino"
+    echo "  AVISO  falta ci/environments/$entorno.env; la credencial quedara vacia."
+  fi
+done
+
 # --- Secretos que hay que pegar a mano -------------------------------------------------------
 FALTAN=0
 crear_si_falta() {
