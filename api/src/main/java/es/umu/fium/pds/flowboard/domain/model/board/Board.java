@@ -209,7 +209,6 @@ public class Board extends AggregateRoot {
     public void addList(CardList cardList, UserId executedBy) {
         Objects.requireNonNull(cardList, CARDLIST_NULL);
         Objects.requireNonNull(executedBy, EXECUTEDBY_NULL);
-        assertNotLocked();
 
         lists.add(cardList);
         registerEvent(new ListAddedEvent(id, cardList.getId(), cardList.getTitle(), executedBy));
