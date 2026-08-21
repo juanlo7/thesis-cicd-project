@@ -27,7 +27,7 @@ services:
       GITHUB_REPO: ${GITHUB_REPO:?}
       GITHUB_USER: ${GITHUB_USER:?}
       INDEX_INTERVAL: ${INDEX_INTERVAL:-5m}
-      JENKINS_URL_EXTERNAL: ${JENKINS_URL_EXTERNAL:-http://host.docker.internal:8090/}
+      JENKINS_URL_EXTERNAL: ${JENKINS_URL_EXTERNAL:-http://localhost:8090/}
       SONAR_URL: ${SONAR_URL:-http://host.docker.internal:9000}
     ports:
       # 8090 y no 8080: ese lo ocupa el bucle de trabajo local de la aplicacion.
