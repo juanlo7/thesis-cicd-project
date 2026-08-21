@@ -87,10 +87,20 @@ base64 los tres ficheros de entorno** para que JCasC pueda declararlos como cred
 fichero. Deja preparados, y vacíos, los tres secretos que hay que rellenar a mano: la contraseña
 del administrador, el token *fine-grained* de GitHub y el token de análisis de SonarQube.
 
-> **El paso 3 va antes que el paso 4, y no es casual.** La configuración de cada entorno viaja
-> *dentro* del secreto, no por referencia. Si más adelante editas un `ci/environments/*.env`,
-> hay que volver a ejecutar `init-secrets.sh` **y recrear el controlador**; recargar la
-> configuración no basta, porque los secretos se montan al crear el contenedor.
+> **El paso 3 va antes que el paso 4, y no es casual.** `init-secrets.sh` codifica los ficheros
+> de entorno; si no existen, las credenciales quedan vacías. Si más adelante editas un
+> `ci/environments/*.env`, vuelve a ejecutar el script y **recarga la configuración**:
+>
+> ```bash
+> ./ci/jenkins/init-secrets.sh
+> curl -su admin:<contrasena> -X POST http://localhost:8090/configuration-as-code/reload
+> ```
+>
+> Basta con recargar, y conviene entender por qué, porque no es lo mismo que con `jenkins.env`.
+> Compose entrega los secretos como **bind mounts**, así que el contenido que ve el contenedor
+> cambia en cuanto cambia el fichero; lo único que sigue desactualizado es lo que JCasC leyó al
+> arrancar, y eso lo arregla la recarga. Las variables de `jenkins.env`, en cambio, se fijan al
+> **crear** el contenedor y ahí sí hay que recrearlo.
 
 Todo el servidor está definido en [`ci/jenkins/casc/jenkins.yaml`](jenkins/casc/jenkins.yaml), que
 se monta en **solo lectura**: lo que se toque por la interfaz no sobrevive a un reinicio. Para
