@@ -7,11 +7,19 @@ el proyecto y queda sujeto al mismo control de cambios*.
 
 ```
 ci/
-├── jenkins/        servidor de integración continua: controlador y agente (§4.3)
-├── sonarqube/      servidor de análisis estático (§2.2)
-├── registry/       registro local de imágenes (§1.4)
-└── environments/   los tres entornos de despliegue (§3.2)
+├── jenkins/               servidor de integración continua: controlador y agente (§4.3)
+├── sonarqube/             servidor de análisis estático (§2.2)
+├── registry/              registro local de imágenes (§1.4)
+├── environments/          los tres entornos de despliegue (§3.2)
+├── Dockerfile.artefacto   empaqueta el JAR ya verificado, sin recompilarlo (§3.1)
+├── analyze.sh             análisis estático, en local y desde el pipeline (§2.2)
+├── desplegar.sh           despliegue y comprobación de salud (§3.3, §3.5)
+└── Jenkinsfile.revertir   job de reversión (§3.5)
 ```
+
+Los dos scripts los usan por igual una persona y el pipeline, y eso es deliberado: si hubiera
+dos implementaciones, la que se usa para diagnosticar un problema acabaría dejando de
+reproducir la que lo provocó.
 
 Las **etapas** del pipeline no están aquí, sino en el [`Jenkinsfile`](../Jenkinsfile) de la raíz:
 viajan con la rama, de modo que un cambio en el proceso se revisa igual que un cambio en el
@@ -60,7 +68,8 @@ curl -s http://localhost:9000/api/system/status          # "status":"UP"
 docker compose -f ci/registry/compose.yaml up -d
 curl -s http://localhost:5000/v2/_catalog
 
-# 3. Configuración de cada entorno (secretos DISTINTOS en cada uno)
+# 3. Configuración de cada entorno (secretos DISTINTOS en cada uno).
+#    ANTES del paso 4: init-secrets.sh los codifica para entregárselos a Jenkins.
 for e in development staging production; do
   cp ci/environments/$e.env.example ci/environments/$e.env    # y edítalo
 done
@@ -71,11 +80,17 @@ docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -
 curl -sf -o /dev/null http://localhost:8090/login && echo "Jenkins arriba"
 ```
 
-`init-secrets.sh` es idempotente y hace tres cosas: crea `jenkins.env` a partir de la plantilla,
+`init-secrets.sh` es idempotente y hace cuatro cosas: crea `jenkins.env` a partir de la plantilla,
 lee el GID real del grupo `docker` de la máquina —el agente lo necesita para poder usar el socket
-montado— y genera el par de claves con el que el controlador lanza el agente. Deja preparados, y
-vacíos, los tres secretos que hay que rellenar a mano: la contraseña del administrador, el token
-*fine-grained* de GitHub y el token de análisis de SonarQube.
+montado—, genera el par de claves con el que el controlador lanza el agente, y **codifica en
+base64 los tres ficheros de entorno** para que JCasC pueda declararlos como credenciales de tipo
+fichero. Deja preparados, y vacíos, los tres secretos que hay que rellenar a mano: la contraseña
+del administrador, el token *fine-grained* de GitHub y el token de análisis de SonarQube.
+
+> **El paso 3 va antes que el paso 4, y no es casual.** La configuración de cada entorno viaja
+> *dentro* del secreto, no por referencia. Si más adelante editas un `ci/environments/*.env`,
+> hay que volver a ejecutar `init-secrets.sh` **y recrear el controlador**; recargar la
+> configuración no basta, porque los secretos se montan al crear el contenedor.
 
 Todo el servidor está definido en [`ci/jenkins/casc/jenkins.yaml`](jenkins/casc/jenkins.yaml), que
 se monta en **solo lectura**: lo que se toque por la interfaz no sobrevive a un reinicio. Para
@@ -90,7 +105,7 @@ curl -su admin:<contrasena> -X POST http://localhost:8090/configuration-as-code/
 docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -d controller
 ```
 
-### Dos pasos que no automatiza nada, y por qué
+### Lo que no automatiza nada, y por qué
 
 > **El aviso de SonarQube a Jenkins.** La puerta de calidad espera a que SonarQube avise cuando
 > termina de procesar un análisis. Se configura una vez en *Administration → Configuration →
@@ -98,13 +113,30 @@ docker compose -f ci/jenkins/compose.yaml --env-file ci/jenkins/jenkins.env up -
 > final, y con ese nombre y no `localhost`, porque quien llama es el contenedor de SonarQube—.
 > La API de webhooks exige credenciales de administrador, que no se guardan en ningún sitio.
 
-> **La regla de protección de rama.** En GitHub, *Settings → Rules → Rulesets*: petición de fusión
-> obligatoria, el *check* `continuous-integration/jenkins/pr-merge` en verde —ese, y no el de las
-> ramas: Jenkins publica un contexto distinto al construir una fusión—, rama al día, y ni
-> borrado ni reescritura, sobre `development`, `staging` y `production`. **Sin excepciones**: un
-> *bypass* para el propietario dejaría fusionar en rojo. No la aplica el pipeline a propósito —el
-> token del servidor no tiene permiso de administración—, porque el servidor vigilado no debe poder
-> modificar su propia vigilancia.
+> **Las reglas de protección de rama.** En GitHub, *Settings → Rules → Rulesets*, y son **dos**,
+> porque `development` y las ramas de promoción se protegen de cosas distintas. Ninguna la aplica
+> el pipeline, y es a propósito: el token del servidor no tiene permiso de administración, porque
+> el servidor vigilado no debe poder modificar su propia vigilancia. **Sin excepciones en ninguna
+> de las dos**: un *bypass* para el propietario dejaría fusionar en rojo y vaciaría de sentido el
+> experimento que las justifica.
+>
+> `verificacion-obligatoria`, sobre **`development`**: petición de fusión obligatoria (0
+> aprobaciones), el *check* `continuous-integration/jenkins/pr-merge` en verde, rama al día, y ni
+> borrado ni reescritura. Ese *check* y no el de las ramas: cuando una rama tiene una petición de
+> fusión abierta, Jenkins deja de construirla y construye **la fusión**, que publica un contexto
+> distinto. Exigir el de rama produce una puerta que no puede satisfacerse nunca, y desde fuera
+> eso se ve igual que una puerta que funciona.
+>
+> `promocion-verificada`, sobre **`staging`** y **`production`**: el *check*
+> `continuous-integration/jenkins/branch` en verde —aquí sí el de rama: no hay petición de fusión,
+> se promociona con un empuje en avance rápido—, sin *strict*, y ni borrado ni reescritura. **Sin**
+> exigir petición de fusión.
+>
+> El efecto de esta segunda regla es el que interesa: lo único que puede empujarse a `staging` o
+> `production` es un commit que Jenkins ya construyó en verde. Un commit de fusión, por ser nuevo,
+> no tiene estado y GitHub lo rechaza. Nótese que no es *Block force pushes* lo que lo impide
+> —empujar un commit de fusión sobre `staging` sería un avance rápido perfectamente válido—, sino
+> la ausencia de estado verde.
 
 ## Analizar
 
@@ -125,38 +157,76 @@ falla con `No plugin found for prefix 'sonar'`— y además descargaría la últ
 en cada ejecución. La etapa de análisis del `Jenkinsfile` llama a este mismo script, de modo que
 analizar en local y analizar en el pipeline son literalmente lo mismo.
 
-## Construir y promocionar
+## Desplegar y promocionar
 
-El artefacto se construye **una sola vez** y es esa misma imagen la que avanza entre
-entornos, identificada por su etiqueta (§1.4).
+Ya no se hace a mano: lo hace el pipeline. Lo que sigue describe qué ocurre y cómo intervenir.
+
+**El artefacto nace una sola vez**, al integrar en `development`, etiquetado con el commit. La
+imagen **no recompila la aplicación**: empaqueta el JAR que las etapas anteriores construyeron,
+probaron y analizaron (`ci/Dockerfile.artefacto`). Si recompilase, lo desplegado sería un segundo
+binario distinto del verificado.
+
+**Promocionar es un avance rápido**, y nada más:
 
 ```bash
-TAG=$(git rev-parse --short HEAD)
-docker build -t localhost:5000/flowboard:$TAG .
-docker push localhost:5000/flowboard:$TAG
-
-# Promocionar = poner esa etiqueta en el fichero del entorno y levantar
-sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/" ci/environments/development.env
-docker compose -f ci/environments/compose.development.yaml \
-               --env-file ci/environments/development.env up -d
-curl -fsS http://localhost:8081/actuator/health
+git push origin development:staging      # y, cuando toque, staging:production
 ```
 
-`docker compose up -d` con una `IMAGE_TAG` distinta aplica la estrategia de **recreación**
-(§3.3): sustituye el contenedor de la aplicación y deja en marcha el de la base de datos,
-cuyos datos permanecen en el volumen.
+Jenkins descubre la rama, **se salta las etapas de verificación** —ese commit ya se verificó
+entero en `development`— y despliega la misma imagen. De ahí que promocionar cueste segundos.
+
+La etiqueta a desplegar no se transporta entre ejecuciones: cada rama la calcula con
+`git rev-parse --short HEAD`. Como el commit promocionado es literalmente el mismo, la etiqueta
+coincide sin necesidad de guardar estado en ninguna parte.
+
+> **Por qué el avance rápido y no una petición de fusión.** GitHub no sabe fusionar en avance
+> rápido desde su interfaz: siempre crea un commit nuevo. Y un commit nuevo nunca se ha
+> construido, así que no tiene estado de verificación. Como la regla sobre `staging` y
+> `production` exige ese estado en verde, **lo único que puede empujarse a esas ramas es un
+> commit que Jenkins ya construyó**. «Promocionar y no reconstruir» deja de ser una convención
+> que hay que recordar y pasa a imponerlo la propia puerta.
+
+Para desplegar sin pasar por el servidor —depurar, o una máquina sin Jenkins— está el mismo
+script que usa el pipeline:
+
+```bash
+ci/desplegar.sh development 7d8359e ci/environments/development.env
+```
+
+Comprueba que la imagen existe en el registro, despliega recreando solo el contenedor de la
+aplicación —el de la base de datos sigue en marcha, con sus datos en el volumen (§3.3)— y espera
+a que `/actuator/health` responda `UP`. Exige `"status":"UP"` y no un 200 cualquiera: el estado
+agregado incluye la base de datos, y una aplicación arrancada que no alcanza sus datos está
+fuera de servicio aunque su proceso siga vivo.
+
+> Desde dentro de un contenedor hay que pasarle `ANFITRION_DESPLIEGUE=host.docker.internal`.
+> Afecta a `curl`, no a `docker`: las órdenes de Docker las ejecuta el demonio del anfitrión, que
+> resuelve `localhost` correctamente.
 
 ## Revertir
 
-La imagen anterior sigue en el registro (§3.5). Revertir es poner su etiqueta y volver a
-levantar:
+La imagen anterior sigue en el registro, etiquetada con su commit (§3.5). Revertir es volver a
+desplegarla; no se reconstruye nada.
+
+Desde Jenkins, en el job **Revertir un entorno**: se elige entorno y etiqueta. La primera vez hay
+que lanzarlo una vez para que aparezca el formulario —Jenkins no conoce los parámetros de un
+pipeline declarativo hasta haberlo ejecutado—, y esa primera ejecución falla a propósito pidiendo
+la etiqueta.
+
+A mano, si el servidor no está disponible:
 
 ```bash
-curl -s http://localhost:5000/v2/flowboard/tags/list      # etiquetas disponibles
-sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=<etiqueta-anterior>/" ci/environments/production.env
-docker compose -f ci/environments/compose.production.yaml \
-               --env-file ci/environments/production.env up -d
+curl -s http://localhost:5000/v2/flowboard/tags/list        # etiquetas disponibles
+ci/desplegar.sh production <etiqueta-anterior> ci/environments/production.env
 ```
+
+> **La base de datos no se revierte.** Las migraciones de Flyway ya aplicadas siguen aplicadas.
+> Volver a una imagen anterior funciona mientras su modelo siga siendo compatible con el esquema
+> actual, que es el caso de una migración aditiva. Por eso §3.4 obliga a **añadir** ficheros de
+> migración y nunca a editar uno ya aplicado.
+
+> **Revertir compra tiempo, no arregla nada.** La rama sigue apuntando a la versión defectuosa, y
+> la próxima ejecución del pipeline sobre ella volvería a desplegarla.
 
 ## Operación
 

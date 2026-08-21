@@ -34,6 +34,11 @@ RUN ./mvnw -B clean package -DskipTests
 RUN cp api/target/flow-board-*.jar /build/app.jar
 
 # --- Etapa de ejecucion ---------------------------------------------------------------
+#
+# ATENCION: esta etapa esta duplicada en `ci/Dockerfile.artefacto`, que es el que usa el
+# pipeline para empaquetar el JAR ya verificado sin recompilarlo. Cualquier cambio de aqui
+# --imagen base, usuario, HEALTHCHECK, opciones de la JVM-- hay que hacerlo tambien alli, o
+# la imagen que se despliega dejara de ser equivalente a la que se construye en local.
 FROM eclipse-temurin:25-jre AS runtime
 
 # curl es necesario para el HEALTHCHECK.

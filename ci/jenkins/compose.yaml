@@ -48,6 +48,11 @@ services:
       - github_token
       - sonarqube_token
       - agent_ssh_key
+      # Configuracion de los tres entornos, en base64: JCasC la convierte en credenciales de
+      # tipo fichero que el pipeline entrega a `docker compose --env-file`.
+      - entorno_development_b64
+      - entorno_staging_b64
+      - entorno_production_b64
     extra_hosts:
       # Resuelve `host.docker.internal` a la pasarela de la red puente, es decir, al anfitrion
       # real. Es lo que permite al controlador alcanzar SonarQube (9000) y publicar enlaces
@@ -108,6 +113,12 @@ secrets:
     file: ./secrets/sonarqube_token
   agent_ssh_key:
     file: ./secrets/agent_ssh_key
+  entorno_development_b64:
+    file: ./secrets/entorno_development_b64
+  entorno_staging_b64:
+    file: ./secrets/entorno_staging_b64
+  entorno_production_b64:
+    file: ./secrets/entorno_production_b64
 
 volumes:
   jenkins-home:
