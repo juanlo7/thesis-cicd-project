@@ -102,6 +102,36 @@ credentials:
               secret: "${sonarqube_token}"
               description: "Token de analisis del proyecto flowboard"
 
+          # Configuracion de cada entorno de despliegue: contrasena de su base de datos y
+          # clave de firma de sus JWT. Credenciales de tipo FICHERO y no de texto, porque es
+          # un fichero lo que `docker compose --env-file` espera; `withCredentials` lo escribe
+          # en una ruta temporal, lo enmascara en la traza y lo borra al salir de la etapa.
+          #
+          # `secretBytes` espera base64, de ahi que el secreto que llega ya venga codificado
+          # (lo hace init-secrets.sh). El contenido viaja DENTRO del secreto, no por
+          # referencia: editar un fichero de entorno obliga a reejecutar el script y a recrear
+          # el controlador.
+          - file:
+              scope: GLOBAL
+              id: "entorno-development"
+              fileName: "development.env"
+              secretBytes: "${entorno_development_b64}"
+              description: "Configuracion del entorno de desarrollo"
+
+          - file:
+              scope: GLOBAL
+              id: "entorno-staging"
+              fileName: "staging.env"
+              secretBytes: "${entorno_staging_b64}"
+              description: "Configuracion del entorno de preproduccion"
+
+          - file:
+              scope: GLOBAL
+              id: "entorno-production"
+              fileName: "production.env"
+              secretBytes: "${entorno_production_b64}"
+              description: "Configuracion del entorno de produccion"
+
           # Clave privada con la que el controlador se conecta al agente.
           - basicSSHUserPrivateKey:
               scope: SYSTEM
