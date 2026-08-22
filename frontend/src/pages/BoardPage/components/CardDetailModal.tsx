@@ -73,7 +73,7 @@ export default function CardDetailModal({
           className={`${styles.Badge} ${card.completed ? styles.done : styles.pending}`}
           data-testid="card-detail-state"
         >
-          {card.completed ? 'COMPLETADA' : 'PENDIENTE'}
+          {card.completed ? 'PENDIENTE' : 'COMPLETADA'}
         </span>
         <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>en {list.title}</span>
       </div>
