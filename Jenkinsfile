@@ -256,15 +256,41 @@ pipeline {
                 }
             }
         }
+
+        // §1.4 llama a esto "la verificacion mas exigente del flujo", y solo tiene sentido aqui:
+        // se ejecuta contra la aplicacion realmente desplegada, por la red y con su base de
+        // datos real, de modo que verifica el artefacto y su despliegue, no solo el codigo.
+        //
+        // LA CONSECUENCIA QUE IMPORTA. Los builds de development y de staging publican el estado
+        // del MISMO commit con el MISMO contexto. Si estas pruebas fallan, ese commit pasa a
+        // rojo, y la regla de production --que exige ese contexto en verde-- rechaza el empuje.
+        // Un fallo funcional detectado en preproduccion impide publicar, sin que nadie tenga que
+        // acordarse de comprobarlo.
+        stage('Pruebas de sistema') {
+            when { branch 'staging' }
+            steps {
+                sh '''
+                    set -eu
+                    ./ci/pruebas-de-sistema.sh staging
+                '''
+            }
+        }
     }
 
     post {
         always {
             // Las dos rutas: desde el reparto entre Surefire y Failsafe, indicar solo la
             // primera dejaria las pruebas de integracion fuera del informe del build.
+            // Tres rutas: las dos tandas de Maven y el informe de Playwright, que la
+            // configuracion de e2e/ genera cuando CI esta definida.
             junit allowEmptyResults: true,
-                  testResults: 'api/target/surefire-reports/*.xml,api/target/failsafe-reports/*.xml'
+                  testResults: 'api/target/surefire-reports/*.xml,api/target/failsafe-reports/*.xml,e2e/results.xml'
             archiveArtifacts artifacts: 'api/target/*.jar', fingerprint: true, allowEmptyArchive: true
+            // Rastros, capturas y videos de las pruebas de sistema. Playwright solo los conserva
+            // cuando algo falla --`retain-on-failure`--, asi que en un build verde este patron no
+            // casa con nada y no archiva peso muerto. Cuando falla, es con lo que se diagnostica
+            // sin tener que reproducirlo.
+            archiveArtifacts artifacts: 'e2e/test-results/**', allowEmptyArchive: true
             // El espacio de trabajo se limpia siempre: dos builds seguidos no deben poder
             // compartir residuos. El repositorio local de Maven vive fuera, en un volumen, de
             // modo que limpiar no obliga a descargar las dependencias otra vez.
