@@ -109,7 +109,7 @@ export default function BoardPage() {
     return (
       <>
         <AppHeader />
-        <main className={styles.BannerHolder} data-testid="board-page">
+        <main className={styles.BannerHolder} data-testid="board-page-error">
           <ErrorBanner message={error ?? 'No se ha podido cargar el tablero.'} />
           <Button onClick={() => void navigate('/boards')}>Volver a tus tableros</Button>
         </main>
@@ -251,7 +251,7 @@ export default function BoardPage() {
   const listCount = board.lists.length;
 
   return (
-    <div className={styles.Page}>
+    <div className={styles.Page} data-testid="board-page">
       <AppHeader />
 
       <BoardToolbar

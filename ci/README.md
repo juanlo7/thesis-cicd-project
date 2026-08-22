@@ -14,6 +14,7 @@ ci/
 ├── Dockerfile.artefacto   empaqueta el JAR ya verificado, sin recompilarlo (§3.1)
 ├── analyze.sh             análisis estático, en local y desde el pipeline (§2.2)
 ├── desplegar.sh           despliegue y comprobación de salud (§3.3, §3.5)
+├── pruebas-de-sistema.sh  Playwright contra el entorno desplegado (§2.7)
 └── Jenkinsfile.revertir   job de reversión (§3.5)
 ```
 
@@ -43,8 +44,14 @@ Los ficheros `*.env` con credenciales **no** se versionan; se versionan sus plan
 | 8081 | Entorno de **desarrollo** |
 | 8082 | Entorno de **preproducción** |
 | 8083 | Entorno de **producción** |
+| 8025 | Buzón de pruebas de **preproducción** |
 | 8090 | Jenkins |
 | 9000 | SonarQube |
+
+El 8025 es la interfaz y la API de Mailpit, el servidor de correo de pruebas que solo lleva
+preproducción. Su puerto SMTP (1025) **no** se publica: quien lo usa es la aplicación, por la red
+interna de Compose. Existe porque el registro manda un código por correo, y sin él las pruebas de
+sistema no podrían pasar de la pantalla de acceso.
 
 Los contenedores de PostgreSQL de los tres entornos **no publican** su puerto: la
 aplicación los alcanza por la red interna de Compose. El del bucle local sí lo publica
@@ -219,6 +226,32 @@ fuera de servicio aunque su proceso siga vivo.
 > Desde dentro de un contenedor hay que pasarle `ANFITRION_DESPLIEGUE=host.docker.internal`.
 > Afecta a `curl`, no a `docker`: las órdenes de Docker las ejecuta el demonio del anfitrión, que
 > resuelve `localhost` correctamente.
+
+## Pruebas de sistema
+
+Ejercitan la aplicación **ya desplegada**, a través de la red y con su base de datos real. Las
+ejecuta el pipeline al promocionar a preproducción, y se pueden lanzar igual a mano:
+
+```bash
+ci/pruebas-de-sistema.sh staging
+```
+
+Corren dentro de la **imagen oficial de Playwright**, como contenedor hermano, y no con navegadores
+instalados en el agente. Dos motivos: la etiqueta de la imagen fija la versión de los navegadores
+—coherente con fijar todas las demás versiones del montaje—, y evita depender de que
+`playwright install --with-deps` reconozca la distribución del agente, que es Debian 13.
+
+> La etiqueta de la imagen y `@playwright/test` en `e2e/package.json` tienen que ir a la par. Por
+> eso la dependencia está fijada exacta, sin `^`: ya se habían separado una vez.
+
+**Lo que su fallo provoca, y es lo importante.** Los builds de `development` y de `staging`
+publican el estado del **mismo commit** con el **mismo contexto**. Si las pruebas de sistema fallan,
+ese commit pasa a rojo y la regla de `production` —que exige ese contexto en verde— **rechaza el
+empuje**. Un fallo funcional detectado en preproducción impide publicar sin que nadie tenga que
+acordarse de mirarlo.
+
+Cuando algo falla, el build archiva los rastros, las capturas y los vídeos que Playwright conserva
+—solo de lo que falla, nunca de lo que pasa—, de modo que se diagnostica sin reproducirlo.
 
 ## Revertir
 
