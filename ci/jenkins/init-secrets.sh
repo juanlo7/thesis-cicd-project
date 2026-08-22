@@ -77,12 +77,25 @@ fi
 # a ejecutar este script Y recrear el controlador. El contenido viaja en el secreto, no por
 # referencia.
 ENTORNOS_DIR="$(cd "$JENKINS_DIR/../environments" && pwd)"
+CAMBIO_ALGUNO=0
 for entorno in development staging production; do
   origen="$ENTORNOS_DIR/$entorno.env"
   destino="$SECRETS_DIR/entorno_${entorno}_b64"
   if [[ -s "$origen" ]]; then
-    base64 -w0 < "$origen" > "$destino"
-    chmod 600 "$destino"
+    nuevo="$(base64 -w0 < "$origen")"
+    anterior="$(cat "$destino" 2>/dev/null || true)"
+    if [[ "$nuevo" != "$anterior" ]]; then
+      printf '%s' "$nuevo" > "$destino"
+      chmod 600 "$destino"
+      # Se avisa de que HABIA deriva, no solo de que se ha escrito. La diferencia importa: el
+      # fichero de entorno se edita en el disco y el secreto es una copia, asi que entre editar
+      # y reejecutar esto Jenkins sigue desplegando con la configuracion vieja. Es un fallo que
+      # ya ocurrio --preproduccion se desplego sin su buzon de correo porque el secreto no se
+      # habia regenerado-- y que el pipeline NO puede detectar: los ficheros de entorno estan
+      # en .gitignore, no llegan al agente, y no hay nada con lo que comparar.
+      echo "  ACTUALIZADO  $entorno.env habia cambiado desde la ultima vez."
+      CAMBIO_ALGUNO=1
+    fi
   else
     # Se crea vacio para que el compose no falle al montarlo; JCasC declarara la credencial
     # con contenido vacio y el despliegue de ese entorno fallara de forma visible.
@@ -91,6 +104,17 @@ for entorno in development staging production; do
     echo "  AVISO  falta ci/environments/$entorno.env; la credencial quedara vacia."
   fi
 done
+
+if (( CAMBIO_ALGUNO )); then
+  cat <<'FIN'
+
+  La configuracion de algun entorno ha cambiado. Jenkins la leyo al arrancar, asi que hay que
+  recargarla o seguira desplegando con la anterior:
+
+    curl -su admin:<contrasena> -X POST http://localhost:8090/configuration-as-code/reload
+
+FIN
+fi
 
 # --- Secretos que hay que pegar a mano -------------------------------------------------------
 FALTAN=0
