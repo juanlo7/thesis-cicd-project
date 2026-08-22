@@ -43,8 +43,20 @@ spring:
     properties:
       mail:
         smtp:
-          auth: true
-          starttls: {enable: true, required: true}
+          # Externalizados como el resto de la configuracion. Estaban fijos a `true`, lo que
+          # ataba la aplicacion a un servidor de correo con autenticacion y TLS y le impedia
+          # hablar con cualquier otro. Se noto al dar a preproduccion un buzon de pruebas para
+          # que las pruebas de sistema pudieran completar el registro: el envio fallaba con
+          # "Authentication failed" y el registro respondia 403.
+          #
+          # Los valores por defecto son los de antes, de modo que un entorno que no diga nada
+          # se comporta igual que siempre.
+          auth: ${MAIL_AUTH:true}
+          # En bloque y no en linea: un ${...} dentro de una asignacion `{clave: valor}` rompe
+          # el analizador de YAML, que lo interpreta como el comienzo de otra asignacion.
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
+            required: ${MAIL_STARTTLS:true}
 
 server:
   port: ${SERVER_PORT:8080}
