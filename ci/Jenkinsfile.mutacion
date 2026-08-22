@@ -1,0 +1,77 @@
+// =====================================================================================
+// Pruebas de mutacion (§2.6), como verificacion programada.
+//
+// POR QUE UN JOB PROGRAMADO Y NO UNA ETAPA
+//
+// El diseno lo pide explicitamente por su coste, pero conviene entender la diferencia porque
+// cambia lo que significa el resultado. Una ETAPA bloquea: su fallo impide que el commit
+// avance. Un job PROGRAMADO informa: cuando se ejecuta ya no hay nada que detener, porque el
+// codigo lleva integrado desde hace horas. Responden a preguntas distintas --"¿puede publicarse
+// esto?" frente a "¿se esta degradando algo?"--, y por eso no compiten entre si.
+//
+// QUE VIGILA, EXACTAMENTE
+//
+// No que las pruebas sean buenas, sino que no EMPEOREN. Los umbrales del perfil `mutation` se
+// fijaron a partir de una medicion real, y lo que detectan es codigo nuevo cuyos mutantes nadie
+// mata. Sin umbral, esto seria un informe que nadie mira.
+//
+// LA MEDICION DE PARTIDA, para que se entienda que vigila cada umbral: 343 mutantes, 91
+// detectados (27%), 219 sin cobertura alguna, y una fuerza de las pruebas del 73%. Es decir: la
+// bateria es ESTRECHA --no llega a casi dos tercios del dominio-- pero donde llega comprueba de
+// verdad. Eso es coherente con que las pruebas unitarias se escribieran deliberadamente
+// selectivas, apuntando a las reglas del dominio y no a cobertura general.
+// =====================================================================================
+
+pipeline {
+    agent { label 'docker' }
+
+    triggers {
+        // De madrugada, cuando la maquina no esta haciendo otra cosa. La `H` reparte la hora
+        // exacta para que, si algun dia hubiera mas jobs programados, no arranquen todos a la vez.
+        //
+        // Aviso honesto: esto corre en un portatil que no siempre esta encendido, y Jenkins no
+        // recupera las ejecuciones perdidas. El disparador es el mecanismo correcto y queda
+        // declarado, pero en la practica este job se lanzara tambien a mano.
+        cron('H H(2-4) * * *')
+    }
+
+    options {
+        timestamps()
+        // PIT sobre el dominio tarda alrededor de 40 s, pero el margen cubre una maquina cargada.
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+        skipDefaultCheckout(true)
+    }
+
+    stages {
+        stage('Preparar') {
+            steps {
+                checkout scm
+                echo "Midiendo la calidad de la bateria sobre ${env.BRANCH_NAME ?: 'development'}"
+            }
+        }
+
+        stage('Mutacion') {
+            steps {
+                // -Dfrontend.skip=true: PIT solo mira el dominio, y compilar la interfaz no
+                // aporta nada a esta medicion.
+                sh './mvnw -B -pl api -am verify -Pmutation -Dfrontend.skip=true'
+            }
+        }
+    }
+
+    post {
+        always {
+            // El informe HTML es lo que se lee cuando el umbral salta: dice que mutantes han
+            // sobrevivido y en que linea, que es la informacion que hace falta para escribir la
+            // prueba que faltaba.
+            archiveArtifacts artifacts: 'api/target/pit-reports/**', allowEmptyArchive: true
+            cleanWs()
+        }
+        failure {
+            echo 'La bateria ha empeorado respecto a la medicion de referencia. El informe ' +
+                 'archivado indica que mutantes sobreviven; cada uno es una prueba que recorre ' +
+                 'ese codigo sin comprobar su resultado.'
+        }
+    }
+}
