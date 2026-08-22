@@ -60,6 +60,10 @@ services:
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # Por defecto `true`, que es lo que exige un servidor de correo real. Preproduccion los
+      # pone a `false` para hablar con su buzon de pruebas.
+      MAIL_AUTH: ${MAIL_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
       SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_ENABLED:-true}
       SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_ENABLED:-true}
     ports:
