@@ -139,7 +139,7 @@ class AuthServiceImplTest {
     }
 
     // ==========================================
-    // PRUEBAS DE CLASES INVÁLIDAS / MCDC
+    // Los caminos de error del refresco de token.
     // ==========================================
 
     @Test

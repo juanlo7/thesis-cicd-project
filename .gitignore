@@ -18,6 +18,9 @@ frontend/node/
 # --- Material de redacción del TFG (solo local) ---
 docs/
 
+# --- Material de referencia de metodología de pruebas (solo local) ---
+ejemplo-tests-profesor/
+
 # --- Secrets ---
 # Cubre `.env`, `development.env` y cualquier futuro `production.env`/`staging.env`.
 # Las plantillas `*.env.example` si se versionan: no llevan valores reales.
