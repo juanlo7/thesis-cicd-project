@@ -15,7 +15,10 @@ ci/
 ├── analyze.sh             análisis estático, en local y desde el pipeline (§2.2)
 ├── desplegar.sh           despliegue y comprobación de salud (§3.3, §3.5)
 ├── pruebas-de-sistema.sh  Playwright contra el entorno desplegado (§2.7)
-└── Jenkinsfile.revertir   job de reversión (§3.5)
+├── pruebas-de-carga.sh    k6 contra el entorno desplegado (§2.8)
+├── Jenkinsfile.revertir   job de reversión (§3.5)
+├── Jenkinsfile.mutacion   job programado de mutación (§2.6)
+└── Jenkinsfile.carga      job programado de carga (§2.8)
 ```
 
 Los dos scripts los usan por igual una persona y el pipeline, y eso es deliberado: si hubiera
@@ -252,6 +255,37 @@ acordarse de mirarlo.
 
 Cuando algo falla, el build archiva los rastros, las capturas y los vídeos que Playwright conserva
 —solo de lo que falla, nunca de lo que pasa—, de modo que se diagnostica sin reproducirlo.
+
+## Verificaciones programadas
+
+Dos jobs que **no** son etapas del pipeline, y la diferencia importa:
+
+> Una etapa **bloquea**: su fallo impide que el commit avance. Un job programado **informa**: cuando
+> se ejecuta ya no hay nada que detener. Responden a preguntas distintas — «¿puede publicarse
+> esto?» frente a «¿se está degradando algo?».
+
+| Job | Qué mide | Cuándo |
+|---|---|---|
+| **Pruebas de mutación** | Si la batería del dominio detectaría de verdad un error (§2.6) | De madrugada, `H H(2-4)` |
+| **Pruebas de carga** | El rendimiento de preproducción sobre un recorrido que consulta datos (§2.8) | Después, `H H(5-6)` |
+
+Los horarios no se solapan a propósito: medir el rendimiento mientras PIT satura los núcleos no
+mediría el rendimiento de la aplicación.
+
+> **Un límite del entorno, dicho claro.** Esto corre en un portátil que no siempre está encendido y
+> Jenkins no recupera las ejecuciones perdidas. El disparador programado es el mecanismo correcto y
+> queda declarado, pero en la práctica ambos jobs se lanzan también a mano. Su utilidad real depende
+> de que la máquina esté disponible, que es una condición del entorno de validación y no del
+> procedimiento.
+
+**Los dos umbrales están medidos, no inventados**, y eso los hace útiles:
+
+- Mutación: la medición dio 343 mutantes, 91 detectados (**27 %**), 219 sin cobertura y una fuerza
+  de las pruebas del **73 %**. Los umbrales quedan en 25 y 68. Vigilan cosas distintas: el primero
+  la **amplitud** —baja al añadir dominio sin probar—, el segundo la **profundidad** —baja cuando
+  una prueba recorre código sin comprobar su resultado—.
+- Carga: la medición dio **p(95) = 5,2 ms**. El umbral heredado era 500 ms y no habría detectado
+  nada; queda en 50 ms.
 
 ## Revertir
 
