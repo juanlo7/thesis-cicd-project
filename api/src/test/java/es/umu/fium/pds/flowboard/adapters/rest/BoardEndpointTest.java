@@ -68,7 +68,7 @@ class BoardEndpointTest {
         when(userRepository.findByEmail("juan@test.com")).thenReturn(currentUser);
     }
     @Test
-    void getMyBoards_ok_200() throws Exception {
+    void listar_mis_tableros_deberia_responder_200() throws Exception {
         Board board = newBoardOwnedBy(currentUser.getId(), "Board A");
         when(boardService.getBoardsByUser(currentUser.getId())).thenReturn(List.of(board));
         mockMvc.perform(get("/api/app/v1/boards")
@@ -78,7 +78,7 @@ class BoardEndpointTest {
                 .andExpect(jsonPath("$[0].name").value("Board A"));
     }
     @Test
-    void getBoardById_forbidden_403() throws Exception {
+    void consultar_un_tablero_ajeno_deberia_responder_403() throws Exception {
         UserId owner = UserId.generate();
         Board board = newBoardOwnedBy(owner, "Private Board");
         String boardId = board.getId().value();
@@ -90,7 +90,7 @@ class BoardEndpointTest {
                 .andExpect(jsonPath("$.error").value("Forbidden"));
     }
     @Test
-    void createBoard_ok_201() throws Exception {
+    void crear_un_tablero_deberia_responder_201() throws Exception {
         Board created = newBoardOwnedBy(currentUser.getId(), "Nuevo Board");
         when(boardService.createBoard(any())).thenReturn(created);
         String body = """
@@ -111,7 +111,7 @@ class BoardEndpointTest {
                 .andExpect(jsonPath("$.name").value("Nuevo Board"));
     }
     @Test
-    void deleteBoard_nonOwner_403() throws Exception {
+    void eliminar_un_tablero_sin_ser_propietario_deberia_responder_403() throws Exception {
         Board board = newBoardOwnedBy(UserId.generate(), "Other Board");
         String boardId = board.getId().value();
         when(boardService.getBoard(BoardId.of(boardId))).thenReturn(board);
@@ -121,7 +121,7 @@ class BoardEndpointTest {
                 .andExpect(jsonPath("$.status").value(403));
     }
     @Test
-    void addList_ok_201() throws Exception {
+    void anadir_una_lista_deberia_responder_201() throws Exception {
         Board board = newBoardOwnedBy(currentUser.getId(), "Board List");
         String boardId = board.getId().value();
         when(boardService.getBoard(BoardId.of(boardId))).thenReturn(board);
@@ -140,7 +140,7 @@ class BoardEndpointTest {
                 .andExpect(jsonPath("$.id").value(boardId));
     }
     @Test
-    void moveCard_ok_200() throws Exception {
+    void mover_una_tarjeta_deberia_responder_200() throws Exception {
         Board board = newBoardOwnedBy(currentUser.getId(), "Board Move");
         String boardId = board.getId().value();
         String cardId = CardId.generate().value();
@@ -161,7 +161,7 @@ class BoardEndpointTest {
     }
 
     @Test
-    void getCardsByTag_ok_200() throws Exception {
+    void listar_tarjetas_por_etiqueta_deberia_responder_200() throws Exception {
         Board board = newBoardOwnedBy(currentUser.getId(), "Board Tags");
         String boardId = board.getId().value();
         String tagId = "550e8400-e29b-41d4-a716-446655440000";
@@ -180,7 +180,7 @@ class BoardEndpointTest {
     }
 
     @Test
-    void removeMember_ok_200() throws Exception {
+    void eliminar_un_miembro_deberia_responder_200() throws Exception {
         Board board = newBoardOwnedBy(currentUser.getId(), "Board Members");
         String boardId = board.getId().value();
         String targetUserId = UserId.generate().value();
