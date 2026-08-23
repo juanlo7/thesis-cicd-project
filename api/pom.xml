@@ -305,9 +305,22 @@
 							<timestampedReports>false</timestampedReports>
 
 							<!--
-								Umbrales fijados A PARTIR DE LA MEDICION, no inventados. La primera
-								ejecucion sobre el dominio dio: 343 mutantes, 91 detectados (27%),
-								219 sin cobertura y una fuerza de las pruebas del 73%.
+								Umbrales fijados A PARTIR DE LA MEDICION, no inventados.
+
+								MEDICION ACTUAL, sobre la bateria del dominio: 343 mutantes, 232
+								detectados (68%), 90 sin cobertura y una fuerza de las pruebas del
+								92%. La anterior, antes de que el dominio tuviera pruebas propias,
+								daba 91 detectados (27%), 219 sin cobertura y una fuerza del 73%:
+								la bateria era ESTRECHA (no llegaba a dos tercios del dominio)
+								aunque donde llegaba comprobase razonablemente bien.
+
+								Lo que movio la cifra no fue anadir cobertura sino comprobar lo que
+								ya se ejecutaba: de los 33 mutantes que sobrevivian, nueve
+								consistian en borrar la llamada a registerEvent y nadie se enteraba.
+								Hoy sobreviven 21.
+
+								Referencia historica de la primera ejecucion: 343 mutantes, 91
+								detectados (27%), 219 sin cobertura, fuerza del 73%.
 
 								Se ponen unos puntos por debajo para que no salten por ruido. Lo
 								que vigilan no es que las pruebas sean buenas, sino que no EMPEOREN:
@@ -321,8 +334,8 @@
 								sin comprobar su resultado: vigila la PROFUNDIDAD, que es la
 								pregunta que las pruebas de mutacion existen para responder.
 							-->
-							<mutationThreshold>25</mutationThreshold>
-							<testStrengthThreshold>68</testStrengthThreshold>
+							<mutationThreshold>65</mutationThreshold>
+							<testStrengthThreshold>88</testStrengthThreshold>
 						</configuration>
 						<dependencies>
 							<dependency>
