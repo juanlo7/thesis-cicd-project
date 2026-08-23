@@ -3,8 +3,8 @@ package es.umu.fium.pds.flowboard;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,11 +24,8 @@ import com.tngtech.archunit.library.metrics.ArchitectureMetrics;
 import com.tngtech.archunit.library.metrics.ComponentDependencyMetrics;
 import com.tngtech.archunit.library.metrics.MetricsComponents;
 import jakarta.persistence.Entity;
-import jakarta.annotation.Resource;
-import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -192,20 +189,18 @@ class FlowBoardArchitectureTest {
      * Las dependencias entran por el constructor, no por reflexion sobre campos. Un constructor
      * hace explicito de que depende la clase, permite declararlas {@code final} y --lo que importa
      * aqui-- permite construirla en una prueba sin levantar ningun contenedor. Cubre {@code
-     * @Autowired}, {@code @Inject} y {@code @Resource} sobre campos.
+     * @Autowired}, {@code @Inject}, {@code @Resource} y tambien {@code @Value} sobre campos.
      *
-     * <p>No cubre {@code @Value}, y es deliberado: la regla que ArchUnit trae de serie
-     * ({@code NO_CLASSES_SHOULD_USE_FIELD_INJECTION}) tambien lo marca, pero un valor de
-     * configuracion --la clave de firma, la caducidad de un token-- no es un colaborador del que la
-     * clase dependa, sino un dato que le llega del entorno. Meterlos en el mismo saco convertiria la
-     * regla en ruido. Queda anotado que pasar esos {@code @Value} al constructor haria ademas
-     * instanciable {@code JwtServiceImpl} en una prueba, que hoy no lo es.
+     * <p>Que cubra {@code @Value} llego despues, y no es un detalle. La primera version de esta
+     * regla se acoto para excluirlo, razonando que un valor de configuracion no es un colaborador
+     * sino un dato del entorno. El razonamiento se sostiene, pero pasaba por alto la consecuencia
+     * practica: con la configuracion inyectada en campos, {@code JwtServiceImpl} solo podia existir
+     * dentro de un contenedor, y por eso no tenia ninguna prueba --se mockeaba siempre, de modo que
+     * la firma y la caducidad reales del token no se ejercitaban nunca--. Pasada la configuracion al
+     * constructor, la regla completa se cumple sola y la clase se puede probar.
      */
     @ArchTest
-    static final ArchRule no_field_injection = noFields()
-            .should().beAnnotatedWith(Autowired.class)
-            .orShould().beAnnotatedWith(Inject.class)
-            .orShould().beAnnotatedWith(Resource.class)
+    static final ArchRule no_field_injection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION
             .because("la inyeccion por constructor hace explicitas las dependencias y permite "
                     + "instanciar la clase en una prueba sin contenedor");
 
