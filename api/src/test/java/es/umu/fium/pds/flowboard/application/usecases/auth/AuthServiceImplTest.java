@@ -36,6 +36,8 @@ class AuthServiceImplTest {
     private final String testEmail = "test@example.com";
     private final String testPassword = "password123";
 
+    private static final int CADUCIDAD_MINUTOS = 15;
+
     @BeforeEach
     void setup() {
         userRepository = mock(UserRepository.class);
@@ -46,12 +48,13 @@ class AuthServiceImplTest {
         mockMailSender = mock(MailSender.class);
         mockAccessCodeRepository = mock(AccessCodeRepository.class);
 
-        authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtService, authenticationManager, mockMailSender, mockAccessCodeRepository);
+        // La caducidad del codigo entra ahora por el constructor, de modo que la prueba la fija
+        // explicitamente en lugar de heredar la del fichero de configuracion.
+        authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtService,
+                authenticationManager, mockMailSender, mockAccessCodeRepository, CADUCIDAD_MINUTOS);
     }
 
-    // ==========================================
-    // PRUEBAS DE CLASES VÁLIDAS
-    // ==========================================
+    // Los caminos correctos.
 
     @Test
     void registrar_un_usuario_nuevo_deberia_guardarlo_y_enviarle_el_codigo() {

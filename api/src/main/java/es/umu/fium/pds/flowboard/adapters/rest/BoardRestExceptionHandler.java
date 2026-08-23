@@ -39,8 +39,28 @@ public class BoardRestExceptionHandler {
                 ));
     }
 
+    /**
+     * Tablero bloqueado. 423 y no 400, que es lo que devolvia antes.
+     *
+     * La peticion no es incorrecta: esta bien formada, el cliente tiene permiso y el recurso existe.
+     * Lo que ocurre es que el recurso esta en un estado que no admite esa operacion, y para eso
+     * existe 423 Locked. Devolver 400 lo confundia con un error del cliente y obligaba a leer el
+     * mensaje para distinguir "te has equivocado al pedirlo" de "el tablero esta bloqueado", que son
+     * cosas distintas y llevan a acciones distintas.
+     */
+    @ExceptionHandler(BoardLockedException.class)
+    public ResponseEntity<ApiErrorResponseDTO> handleLocked(RuntimeException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .body(new ApiErrorResponseDTO(
+                        Instant.now().toString(),
+                        HttpStatus.LOCKED.value(),
+                        HttpStatus.LOCKED.getReasonPhrase(),
+                        ex.getMessage(),
+                        req.getRequestURI()
+                ));
+    }
+
     @ExceptionHandler({
-            BoardLockedException.class,
             EmailNotValidException.class,
             IllegalArgumentException.class,
             IllegalStateException.class,

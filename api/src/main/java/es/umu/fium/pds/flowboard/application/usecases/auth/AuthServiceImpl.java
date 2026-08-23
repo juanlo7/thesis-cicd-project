@@ -36,10 +36,11 @@ public class AuthServiceImpl implements AuthService {
     private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    @Value("${app.security.email.code-expiration}")
-    private int codeExpiration;
+    private final int codeExpiration;
 
-    public AuthServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService, AuthenticationManager authenticationManager, MailSender mailSender, AccessCodeRepository accessCodeRepository){
+    public AuthServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService, AuthenticationManager authenticationManager, MailSender mailSender, AccessCodeRepository accessCodeRepository,
+                           @Value("${app.security.email.code-expiration}") int codeExpiration){
+        this.codeExpiration = codeExpiration;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;

@@ -16,14 +16,27 @@ import java.util.Map;
 @Service
 public class JwtServiceImpl implements JwtService {
 
-    @Value("${app.security.jwt.secret-key}")
-    private String secretKey;
+    private final String secretKey;
+    private final Long accessTokenExpiration;
+    private final Long refreshTokenExpiration;
 
-    @Value("${app.security.jwt.expiration}")
-    private Long accessTokenExpiration;
-
-    @Value("${app.security.jwt.refresh-token.expiration}")
-    private Long refreshTokenExpiration;
+    /**
+     * La configuracion entra por el constructor, no por reflexion sobre campos.
+     *
+     * Con {@code @Value} sobre los campos, esta clase solo podia existir dentro de un contenedor de
+     * Spring: no habia forma de construirla en una prueba, y por eso no tenia ninguna --se mockeaba
+     * siempre, de modo que la firma, la caducidad y la validacion reales del token no se ejercitaban
+     * nunca--. Por el constructor, los campos pueden ser {@code final} y la clase se instancia con
+     * tres valores.
+     */
+    public JwtServiceImpl(
+            @Value("${app.security.jwt.secret-key}") String secretKey,
+            @Value("${app.security.jwt.expiration}") Long accessTokenExpiration,
+            @Value("${app.security.jwt.refresh-token.expiration}") Long refreshTokenExpiration) {
+        this.secretKey = secretKey;
+        this.accessTokenExpiration = accessTokenExpiration;
+        this.refreshTokenExpiration = refreshTokenExpiration;
+    }
 
     @Override
     public String generateAccessToken(User user){
