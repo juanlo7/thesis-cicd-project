@@ -2,7 +2,6 @@ package es.umu.fium.pds.flowboard.acceptance.apoyo;
 
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.GreenMailUtil;
-import com.icegreen.greenmail.util.ServerSetup;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.stereotype.Component;
 
@@ -24,8 +23,8 @@ import java.util.regex.Pattern;
  * misma razon: se lee el codigo del correo realmente enviado, en lugar de sacarlo de la base de
  * datos. Asi el escenario no sabe nada de como esta implementada la aplicacion.
  *
- * El puerto 3025 ya estaba en application-test.yml desde hacia varios incrementos, apuntando a un
- * servidor que no existia. Ahora existe.
+ * El puerto lo elige el sistema y se le comunica a la aplicacion al construir el contexto: un
+ * puerto fijo hacia chocar dos builds simultaneos del mismo agente.
  */
 @Component
 public class BuzonDePruebas {
@@ -33,22 +32,10 @@ public class BuzonDePruebas {
     private static final Pattern CODIGO = Pattern.compile("es:\\s*([A-Za-z0-9]+)");
 
     /**
-     * Un solo servidor por JVM, arrancado desde el bloque estatico.
-     *
-     * Es el mismo criterio que se sigue con el contenedor de PostgreSQL, y por la misma razon: las
-     * pruebas de integracion no comparten un unico contexto de Spring --las que necesitan servidor
-     * web usan uno distinto del resto-- y un servidor por contexto significaria dos procesos
-     * peleandose por el puerto 3025. El puerto es un recurso de la maquina, no del contexto.
-     *
-     * Se cierra solo al terminar la JVM.
+     * El servidor lo arranca {@link es.umu.fium.pds.flowboard.AbstractIntegrationTest}, en un puerto
+     * libre y una sola vez por JVM, junto al contenedor de PostgreSQL. Aqui solo se lee.
      */
-    private static final GreenMail SERVIDOR =
-            new GreenMail(new ServerSetup(3025, "localhost", ServerSetup.PROTOCOL_SMTP));
-
-    static {
-        SERVIDOR.start();
-        Runtime.getRuntime().addShutdownHook(new Thread(SERVIDOR::stop));
-    }
+    private static final GreenMail SERVIDOR = es.umu.fium.pds.flowboard.AbstractIntegrationTest.BUZON;
 
     /** Vacia el buzon entre escenarios para que cada uno lea el correo que el mismo provoco. */
     public void vaciar() {
