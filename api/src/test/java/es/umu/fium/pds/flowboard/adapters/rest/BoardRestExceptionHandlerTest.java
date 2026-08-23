@@ -1,4 +1,5 @@
 package es.umu.fium.pds.flowboard.adapters.rest;
+import es.umu.fium.pds.flowboard.domain.exceptions.BoardLockedException;
 import es.umu.fium.pds.flowboard.domain.exceptions.BoardNotFoundException;
 import es.umu.fium.pds.flowboard.domain.exceptions.EmailNotValidException;
 import es.umu.fium.pds.flowboard.domain.exceptions.UserNotFoundException;
@@ -31,6 +32,20 @@ class BoardRestExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"));
     }
+    /**
+     * 423 y no 400: la peticion esta bien formada y el cliente tiene permiso; es el tablero el que
+     * esta en un estado que no admite la operacion. Son cosas distintas y llevan a acciones
+     * distintas en el cliente.
+     */
+    @Test
+    void tablero_bloqueado_deberia_responder_423() throws Exception {
+        mockMvc.perform(get("/test/locked"))
+                .andExpect(status().isLocked())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(423))
+                .andExpect(jsonPath("$.error").value("Locked"));
+    }
+
     @Test
     void argumento_invalido_deberia_responder_400() throws Exception {
         mockMvc.perform(get("/test/bad-request"))
@@ -105,6 +120,11 @@ class BoardRestExceptionHandlerTest {
         public void notFound() {
             throw new BoardNotFoundException(BoardId.generate());
         }
+        @GetMapping("/test/locked")
+        public void locked() {
+            throw new BoardLockedException(BoardId.generate());
+        }
+
         @GetMapping("/test/bad-request")
         public void badRequest() {
             throw new IllegalArgumentException("entrada inválida");

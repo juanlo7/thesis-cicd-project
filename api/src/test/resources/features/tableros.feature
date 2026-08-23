@@ -22,10 +22,10 @@ Característica: Gestión de tableros
   Escenario: Un tablero bloqueado no admite listas nuevas
     Dado que "Ana" ha creado el tablero "Trabajo de fin de grado"
     Y "Ana" ha bloqueado el tablero
-    # 400 y no 423: el manejador traduce BoardLockedException a "peticion incorrecta". Queda
-    # anotado que 423 Locked describiria mejor el caso, pero la prueba fija el contrato que hay.
+    # 423 Locked: la petición no es incorrecta, es el tablero el que está en un estado que no
+    # admite la operación. Devolver 400 lo confundía con un error del cliente.
     Cuando "Ana" intenta anadir la lista "No debería entrar" con capacidad 5
-    Entonces la respuesta tiene estado 400
+    Entonces la respuesta tiene estado 423
     Y no existe ninguna lista llamada "No debería entrar"
 
   Escenario: El tablero recién creado aparece en el listado de su propietaria
