@@ -265,6 +265,26 @@
 								<param>XML</param>
 							</outputFormats>
 							<timestampedReports>false</timestampedReports>
+
+							<!--
+								Umbrales fijados A PARTIR DE LA MEDICION, no inventados. La primera
+								ejecucion sobre el dominio dio: 343 mutantes, 91 detectados (27%),
+								219 sin cobertura y una fuerza de las pruebas del 73%.
+
+								Se ponen unos puntos por debajo para que no salten por ruido. Lo
+								que vigilan no es que las pruebas sean buenas, sino que no EMPEOREN:
+								codigo nuevo cuyos mutantes nadie mata.
+
+								Las dos metricas dicen cosas distintas y por eso se fijan las dos.
+								El `mutationThreshold` mira todos los mutantes, incluidos los que
+								ninguna prueba alcanza, asi que baja cuando se anade dominio sin
+								probar: vigila la AMPLITUD. El `testStrengthThreshold` mira solo los
+								mutantes cubiertos, asi que baja cuando una prueba recorre codigo
+								sin comprobar su resultado: vigila la PROFUNDIDAD, que es la
+								pregunta que las pruebas de mutacion existen para responder.
+							-->
+							<mutationThreshold>25</mutationThreshold>
+							<testStrengthThreshold>68</testStrengthThreshold>
 						</configuration>
 						<dependencies>
 							<dependency>

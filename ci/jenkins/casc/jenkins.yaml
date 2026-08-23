@@ -256,3 +256,63 @@ jobs:
           }
         }
       }
+
+  # ---------------------------------------------------------------------------------------
+  # Verificaciones caras, de ejecucion programada (§2.6 y §2.8).
+  #
+  # No son etapas del pipeline, y la diferencia importa: una etapa BLOQUEA --su fallo impide que
+  # el commit avance-- mientras que estos jobs INFORMAN, porque cuando se ejecutan ya no hay nada
+  # que detener. Responden a preguntas distintas: "¿puede publicarse esto?" frente a "¿se esta
+  # degradando algo?".
+  #
+  # El diseno pide que sean programadas por su coste. Conviene anotar el limite del entorno: esto
+  # corre en un portatil que no siempre esta encendido y Jenkins no recupera ejecuciones
+  # perdidas, de modo que en la practica tambien se lanzan a mano. El disparador es el mecanismo
+  # correcto; su utilidad real depende de que la maquina este disponible.
+  #
+  # Los horarios no se solapan a proposito: medir el rendimiento mientras PIT satura los nucleos
+  # no mediria el rendimiento de la aplicacion.
+  # ---------------------------------------------------------------------------------------
+  - script: >
+      pipelineJob('mutacion') {
+        displayName('Pruebas de mutacion')
+        description('Mide si la bateria de pruebas del dominio detectaria de verdad un error. Programada de madrugada; tambien se puede lanzar a mano.')
+
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
+                  credentials('github-flowboard')
+                }
+                branch('development')
+              }
+            }
+            scriptPath('ci/Jenkinsfile.mutacion')
+            lightweight(true)
+          }
+        }
+      }
+
+  - script: >
+      pipelineJob('carga') {
+        displayName('Pruebas de carga')
+        description('Mide el rendimiento de preproduccion sobre un recorrido autenticado que consulta la base de datos. Programada de madrugada, despues de la mutacion.')
+
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
+                  credentials('github-flowboard')
+                }
+                branch('development')
+              }
+            }
+            scriptPath('ci/Jenkinsfile.carga')
+            lightweight(true)
+          }
+        }
+      }
