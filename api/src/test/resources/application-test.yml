@@ -16,6 +16,9 @@ app:
 spring:
   mail:
     host: "localhost"
+    # El puerto real lo fija AbstractIntegrationTest al arrancar el buzon: el sistema elige uno
+    # libre, porque dos builds simultaneos del mismo agente no pueden compartir uno fijo. Este
+    # valor solo sirve para que la aplicacion arranque en contextos que no levanten buzon.
     port: 3025
     # Sin usuario ni contrasena: con ellos, JavaMailSender intenta autenticarse contra un buzon
     # que no tiene cuentas y el envio falla con "Authentication failed".
