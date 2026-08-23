@@ -44,7 +44,7 @@ class JwtAuthFilterTest {
 
     @BeforeEach
     void setup() {
-        // 1. Instanciación manual de Mocks (Pág 27)
+        // Mocks e inyección manuales: el filtro se construye a mano para no arrancar Spring.
         jwtService = mock(JwtService.class);
         userDetailsService = mock(UserDetailsService.class);
         userRepository = mock(UserRepository.class);
@@ -56,7 +56,6 @@ class JwtAuthFilterTest {
         mockUser = mock(User.class);
         mockUserDetails = mock(UserDetails.class);
 
-        // 2. Inyección manual (Pág 25)
         jwtAuthFilter = new JwtAuthFilter(jwtService, userDetailsService, userRepository);
 
         // Asegurarnos de que el contexto de seguridad está limpio antes de cada test
@@ -69,12 +68,10 @@ class JwtAuthFilterTest {
         SecurityContextHolder.clearContext();
     }
 
-    // ==========================================
-    // PRUEBAS DE CAJA NEGRA: CLASE VÁLIDA (Pág 15)
-    // ==========================================
+    // El camino en el que el filtro sí autentica.
 
     @Test
-    void testDoFilter_ClaseValida_TokenCorrectoAutenticaUsuario() throws ServletException, IOException {
+    void un_token_correcto_deberia_autenticar_al_usuario() throws ServletException, IOException {
         // Arrange
         when(request.getServletPath()).thenReturn("/api/recurso-protegido");
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + validToken);
@@ -91,21 +88,20 @@ class JwtAuthFilterTest {
         jwtAuthFilter.doFilter(request, response, filterChain);
 
         // Assert
-        // Verificamos que el usuario se ha guardado en el contexto de Spring Security (Pág 10)
+        // El usuario tiene que quedar en el contexto de Spring Security.
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
         assertEquals(mockUserDetails, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
 
-        // Verificamos que la petición continúa su flujo (Pág 27)
+        // Y la petición debe seguir su curso.
         verify(filterChain, times(1)).doFilter(request, response);
     }
 
-    // ==========================================
-    // PRUEBAS DE CAJA NEGRA: CLASES INVÁLIDAS / ALTERNATIVAS
-    // Para conseguir el 100% de cobertura en JaCoCo (Pág 21)
-    // ==========================================
+    // Los caminos en los que la petición queda sin autenticar. Ninguno lanza excepción: eso es lo
+    // que permite que las reglas de autorización respondan 401 y el frontend distinga una sesión
+    // caducada de un problema de permisos.
 
     @Test
-    void testDoFilter_ClaseInvalida_RutaAuthIgnoraFiltro() throws ServletException, IOException {
+    void las_rutas_de_autenticacion_deberian_saltarse_el_filtro() throws ServletException, IOException {
         // Arrange
         when(request.getServletPath()).thenReturn("/api/auth/login");
 
@@ -120,7 +116,7 @@ class JwtAuthFilterTest {
     }
 
     @Test
-    void testDoFilter_ClaseInvalida_SinCabeceraAuthorization() throws ServletException, IOException {
+    void sin_cabecera_de_autorizacion_la_peticion_queda_sin_autenticar() throws ServletException, IOException {
         // Arrange
         when(request.getServletPath()).thenReturn("/api/recurso-protegido");
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
@@ -135,7 +131,7 @@ class JwtAuthFilterTest {
     }
 
     @Test
-    void testDoFilter_ClaseInvalida_CabeceraSinBearer() throws ServletException, IOException {
+    void una_cabecera_sin_bearer_deja_la_peticion_sin_autenticar() throws ServletException, IOException {
         // Arrange
         when(request.getServletPath()).thenReturn("/api/recurso-protegido");
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Basic credenciales123");
@@ -150,7 +146,7 @@ class JwtAuthFilterTest {
     }
 
     @Test
-    void testDoFilter_ClaseInvalida_TokenSinEmail() throws ServletException, IOException {
+    void un_token_sin_correo_deja_la_peticion_sin_autenticar() throws ServletException, IOException {
         // Arrange
         when(request.getServletPath()).thenReturn("/api/recurso-protegido");
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + validToken);
@@ -167,7 +163,7 @@ class JwtAuthFilterTest {
     }
 
     @Test
-    void testDoFilter_ClaseInvalida_TokenInvalidoOExpirado() throws ServletException, IOException {
+    void un_token_invalido_o_caducado_deja_la_peticion_sin_autenticar() throws ServletException, IOException {
         // Arrange
         when(request.getServletPath()).thenReturn("/api/recurso-protegido");
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + validToken);

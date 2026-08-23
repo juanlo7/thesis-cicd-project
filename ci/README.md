@@ -280,10 +280,14 @@ mediría el rendimiento de la aplicación.
 
 **Los dos umbrales están medidos, no inventados**, y eso los hace útiles:
 
-- Mutación: la medición dio 343 mutantes, 91 detectados (**27 %**), 219 sin cobertura y una fuerza
-  de las pruebas del **73 %**. Los umbrales quedan en 25 y 68. Vigilan cosas distintas: el primero
-  la **amplitud** —baja al añadir dominio sin probar—, el segundo la **profundidad** —baja cuando
-  una prueba recorre código sin comprobar su resultado—.
+- Mutación: la medición actual da 343 mutantes, 232 detectados (**68 %**), 90 sin cobertura y una
+  fuerza de las pruebas del **92 %**. Los umbrales quedan en 65 y 88. Vigilan cosas distintas: el
+  primero la **amplitud** —baja al añadir dominio sin probar—, el segundo la **profundidad** —baja
+  cuando una prueba recorre código sin comprobar su resultado—.
+
+  > La medición anterior, antes de que el dominio tuviera pruebas propias, era 27 % y 73 %. Lo que
+  > movió la cifra no fue perseguir cobertura, sino comprobar lo que ya se ejecutaba: nueve de los
+  > mutantes que sobrevivían consistían en borrar el registro de un evento de dominio.
 - Carga: la medición dio **p(95) = 5,2 ms**. El umbral heredado era 500 ms y no habría detectado
   nada; queda en 50 ms.
 
