@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>La version anterior <strong>puenteaba el caso de uso</strong>: llamaba a {@code
  * board.addMember} y guardaba con el repositorio "para evitar el envio de correo", con lo que
- * probaba el repositorio y no el flujo. Con el buzon en proceso ese rodeo ya no hace falta y todo
+ * probaba el repositorio y no el flujo. Con el buzon en proceso ese rodeo ya no hace falta: ahora
  * pasa por {@link BoardService}, que es lo que de verdad se quiere verificar: que la pertenencia
  * sobrevive al viaje de ida y vuelta por JPA.
  */
@@ -96,8 +96,10 @@ class RemoveMemberIntegrationTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("El propietario no puede ser eliminado ni siquiera por si mismo")
     void el_propietario_no_puede_ser_eliminado() {
-        assertThrows(IllegalStateException.class, () -> boardService.removeMember(
-                new RemoveMemberCommand(tablero.getId(), propietario, correoPropietario, propietario)));
+        RemoveMemberCommand orden = new RemoveMemberCommand(
+                tablero.getId(), propietario, correoPropietario, propietario);
+
+        assertThrows(IllegalStateException.class, () -> boardService.removeMember(orden));
 
         Board recargado = boardRepository.findById(tablero.getId()).orElseThrow();
         assertTrue(recargado.isMember(propietario));

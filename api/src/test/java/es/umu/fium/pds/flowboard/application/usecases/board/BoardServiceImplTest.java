@@ -5,7 +5,6 @@ import es.umu.fium.pds.flowboard.domain.exceptions.BoardNotFoundException;
 import es.umu.fium.pds.flowboard.domain.model.board.Board;
 import es.umu.fium.pds.flowboard.domain.model.board.BoardId;
 import es.umu.fium.pds.flowboard.domain.model.board.card.CardChecklist;
-import es.umu.fium.pds.flowboard.domain.model.board.card.CardId;
 import es.umu.fium.pds.flowboard.domain.model.board.card.CardTask;
 import es.umu.fium.pds.flowboard.domain.model.board.card.CheckItem;
 import es.umu.fium.pds.flowboard.domain.model.board.card.CheckItemId;
@@ -98,7 +97,7 @@ class BoardServiceImplTest {
     /** Envoltorio minimo sobre el publicador, para no repetir el captor en cada prueba. */
     private static final class ApplicationEventPublisherDoble {
         private final org.springframework.context.ApplicationEventPublisher delegado =
-                org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class);
+                mock(org.springframework.context.ApplicationEventPublisher.class);
 
         org.springframework.context.ApplicationEventPublisher publicador() {
             return delegado;
@@ -157,8 +156,10 @@ class BoardServiceImplTest {
             BoardId inexistente = BoardId.generate();
             when(boardRepository.findById(inexistente)).thenReturn(Optional.empty());
 
-            assertThrows(BoardNotFoundException.class, () -> boardService.renameTag(
-                    new RenameTagCommand(inexistente, TagId.generate(), "X", propietario)));
+            RenameTagCommand orden = new RenameTagCommand(
+                    inexistente, TagId.generate(), "X", propietario);
+
+            assertThrows(BoardNotFoundException.class, () -> boardService.renameTag(orden));
 
             assertAll(
                     () -> verify(boardRepository, never()).save(any(Board.class)),
@@ -258,8 +259,10 @@ class BoardServiceImplTest {
             when(boardRepository.findById(tablero.getId())).thenReturn(Optional.of(tablero));
             SubTask subtarea = new SubTask(SubTaskId.generate(), "Imprimir", "");
 
-            assertThrows(IllegalStateException.class, () -> boardService.addSubTask(
-                    new AddSubTaskCommand(tablero.getId(), checklist.getId(), subtarea, propietario)));
+            AddSubTaskCommand orden = new AddSubTaskCommand(
+                    tablero.getId(), checklist.getId(), subtarea, propietario);
+
+            assertThrows(IllegalStateException.class, () -> boardService.addSubTask(orden));
 
             assertAll(
                     () -> verify(boardRepository, never()).save(any(Board.class)),

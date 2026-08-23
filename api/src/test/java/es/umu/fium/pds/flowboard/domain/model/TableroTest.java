@@ -104,25 +104,33 @@ class TableroTest {
 
         @Test
         void lanza_excepcion_si_el_nombre_esta_en_blanco() {
+            BoardId id = BoardId.generate();
+            Email correo = new Email("a@b.test");
+
             IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                    () -> new Board(BoardId.generate(), "   ", propietario,
-                            new Email("a@b.test"), "Hechas", "Pendientes", 20L, 50L));
+                    () -> new Board(id, "   ", propietario, correo,
+                            "Hechas", "Pendientes", 20L, 50L));
 
             assertEquals("El nombre no puede estar vacío", ex.getMessage());
         }
 
         @Test
         void lanza_excepcion_si_el_identificador_es_nulo() {
+            Email correo = new Email("a@b.test");
+
             assertThrows(NullPointerException.class,
-                    () -> new Board(null, TableroMother.NOMBRE, propietario,
-                            new Email("a@b.test"), "Hechas", "Pendientes", 20L, 50L));
+                    () -> new Board(null, TableroMother.NOMBRE, propietario, correo,
+                            "Hechas", "Pendientes", 20L, 50L));
         }
 
         @Test
         void lanza_excepcion_si_el_propietario_es_nulo() {
+            BoardId id = BoardId.generate();
+            Email correo = new Email("a@b.test");
+
             assertThrows(NullPointerException.class,
-                    () -> new Board(BoardId.generate(), TableroMother.NOMBRE, null,
-                            new Email("a@b.test"), "Hechas", "Pendientes", 20L, 50L));
+                    () -> new Board(id, TableroMother.NOMBRE, null, correo,
+                            "Hechas", "Pendientes", 20L, 50L));
         }
     }
 
@@ -170,8 +178,9 @@ class TableroTest {
         void un_tablero_bloqueado_no_admite_listas_nuevas() {
             tablero.lock(propietario);
 
-            assertThrows(BoardLockedException.class,
-                    () -> tablero.addList(TableroMother.lista("En revisión", 5L), propietario));
+            CardList revision = TableroMother.lista("En revisión", 5L);
+
+            assertThrows(BoardLockedException.class, () -> tablero.addList(revision, propietario));
         }
 
         @Test
@@ -186,7 +195,7 @@ class TableroTest {
 
         /**
          * Es el invariante mas facil de romper por descuido: la reaccion natural al bloquear un
-         * tablero es impedirlo todo, y el dominio dice explicitamente que mover si se permite.
+         * tablero es impedirlo absolutamente, y el dominio dice que mover si se permite.
          */
         @Test
         void un_tablero_bloqueado_si_permite_mover_tarjetas() {
@@ -237,8 +246,10 @@ class TableroTest {
 
         @Test
         void lanza_excepcion_si_la_lista_no_existe() {
+            CardListId inexistente = CardListId.generate();
+
             assertThrows(CardListNotFoundException.class,
-                    () -> tablero.removeList(CardListId.generate(), propietario));
+                    () -> tablero.removeList(inexistente, propietario));
         }
 
         @Test
@@ -354,16 +365,21 @@ class TableroTest {
             tablero.addCard(new CardTask(CardId.generate(), tablero.getId(), "Ocupante", ""),
                     minuscula.getId(), propietario);
 
+            CardId tarjeta = tarea.getId();
+            CardListId destino = minuscula.getId();
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> tablero.moveCard(tarea.getId(), trabajo, minuscula.getId(), propietario));
+                    () -> tablero.moveCard(tarjeta, trabajo, destino, propietario));
 
             assertTrue(ex.getMessage().startsWith("La lista ha alcanzado su límite máximo de tarjetas"));
         }
 
         @Test
         void lanza_excepcion_si_la_tarjeta_no_existe() {
+            CardId inexistente = CardId.generate();
+
             assertThrows(CardNotFoundException.class,
-                    () -> tablero.renameCard(CardId.generate(), "Otro nombre", propietario));
+                    () -> tablero.renameCard(inexistente, "Otro nombre", propietario));
         }
 
         @Test
@@ -431,9 +447,11 @@ class TableroTest {
 
         @Test
         void el_propietario_no_puede_ser_degradado() {
+            Email correoPropietario = new Email("propietario@flowboard.test");
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
                     () -> tablero.changeMemberRole(propietario, BoardRole.READER,
-                            new Email("propietario@flowboard.test"), propietario));
+                            correoPropietario, propietario));
 
             assertAll(
                     () -> assertEquals("No se puede cambiar el rol del dueño", ex.getMessage()),
@@ -452,9 +470,10 @@ class TableroTest {
 
         @Test
         void el_propietario_no_puede_ser_eliminado() {
+            Email correoPropietario = new Email("propietario@flowboard.test");
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> tablero.removeMember(propietario,
-                            new Email("propietario@flowboard.test"), propietario));
+                    () -> tablero.removeMember(propietario, correoPropietario, propietario));
 
             assertAll(
                     () -> assertEquals("No se puede eliminar al dueño del tablero", ex.getMessage()),
@@ -497,9 +516,10 @@ class TableroTest {
         void lanza_excepcion_si_ya_existe_una_etiqueta_con_ese_nombre() {
             TableroMother.conEtiqueta(tablero, "Urgente");
 
+            Tag duplicada = new Tag(TagId.generate(), "Urgente", HexColor.of("#00FF00"));
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> tablero.addTag(new Tag(TagId.generate(), "Urgente", HexColor.of("#00FF00")),
-                            propietario));
+                    () -> tablero.addTag(duplicada, propietario));
 
             assertEquals("Ya existe un tag con el nombre 'Urgente'", ex.getMessage());
         }
@@ -509,9 +529,10 @@ class TableroTest {
         void el_nombre_duplicado_se_detecta_ignorando_mayusculas() {
             TableroMother.conEtiqueta(tablero, "Urgente");
 
+            Tag enMayusculas = new Tag(TagId.generate(), "URGENTE", HexColor.of("#00FF00"));
+
             assertThrows(IllegalStateException.class,
-                    () -> tablero.addTag(new Tag(TagId.generate(), "URGENTE", HexColor.of("#00FF00")),
-                            propietario));
+                    () -> tablero.addTag(enMayusculas, propietario));
         }
 
         @Test
@@ -531,8 +552,10 @@ class TableroTest {
             Tag urgente = TableroMother.conEtiqueta(tablero, "Urgente");
             TableroMother.conEtiqueta(tablero, "Bloqueada");
 
+            TagId id = urgente.id();
+
             assertThrows(IllegalStateException.class,
-                    () -> tablero.renameTag(urgente.id(), "Bloqueada", propietario));
+                    () -> tablero.renameTag(id, "Bloqueada", propietario));
         }
 
         @Test
@@ -573,8 +596,10 @@ class TableroTest {
 
         @Test
         void lanza_excepcion_si_la_etiqueta_no_existe() {
+            TagId inexistente = TagId.generate();
+
             assertThrows(TagNotFoundException.class,
-                    () -> tablero.removeTag(TagId.generate(), propietario));
+                    () -> tablero.removeTag(inexistente, propietario));
         }
     }
 }

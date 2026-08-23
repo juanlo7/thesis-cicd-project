@@ -1,6 +1,8 @@
 package es.umu.fium.pds.flowboard.domain.model;
 
 import es.umu.fium.pds.flowboard.domain.events.DomainEvent;
+import es.umu.fium.pds.flowboard.domain.events.board.BoardRenamedEvent;
+import es.umu.fium.pds.flowboard.domain.model.board.BoardId;
 import es.umu.fium.pds.flowboard.domain.model.board.Board;
 import es.umu.fium.pds.flowboard.domain.model.user.UserId;
 import es.umu.fium.pds.flowboard.fixtures.TableroMother;
@@ -19,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Pruebas del ciclo de vida de los eventos en la raiz de agregado.
  *
- * Es una clase de once lineas utiles, y aun asi es la pieza de la que depende todo el historial: si
+ * Es una clase de once lineas utiles, y aun asi sostiene el historial entero: si
  * pullDomainEvents no vacia la lista, cada guardado vuelve a publicar los eventos del anterior y el
  * historial se llena de duplicados; si la coleccion que devuelve fuera modificable, cualquiera
  * podria alterar lo que esta a punto de publicarse. Ninguna de las dos cosas la comprobaba nadie
@@ -74,7 +76,7 @@ class RaizDeAgregadoTest {
 
     /**
      * El invariante que sostiene el historial. Sin el vaciado, el servicio publicaria en cada
-     * guardado todo lo acumulado desde el principio y cada entrada aparecaria repetida.
+     * guardado cuanto se hubiera acumulado desde el principio, y cada entrada saldria repetida.
      */
     @Test
     void drenar_los_eventos_deberia_vaciar_la_lista() {
@@ -118,8 +120,9 @@ class RaizDeAgregadoTest {
 
     @Test
     void lanza_excepcion_si_se_construye_un_evento_sin_autor() {
+        BoardId id = tablero.getId();
+
         assertThrows(IllegalArgumentException.class,
-                () -> new es.umu.fium.pds.flowboard.domain.events.board.BoardRenamedEvent(
-                        tablero.getId(), "antes", "despues", null));
+                () -> new BoardRenamedEvent(id, "antes", "despues", null));
     }
 }

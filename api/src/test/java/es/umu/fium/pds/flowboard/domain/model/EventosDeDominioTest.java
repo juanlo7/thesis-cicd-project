@@ -24,6 +24,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -329,8 +331,8 @@ class EventosDeDominioTest {
             List<DomainEvent> eventos = tablero.peekDomainEvents();
             assertAll(
                     () -> assertEquals(2, eventos.size()),
-                    () -> assertTrue(!eventos.get(0).getEventId().equals(eventos.get(1).getEventId())),
-                    () -> assertTrue(eventos.get(0).getOccurredAt() != null));
+                    () -> assertNotEquals(eventos.get(0).getEventId(), eventos.get(1).getEventId()),
+                    () -> assertNotNull(eventos.get(0).getOccurredAt()));
         }
     }
 }

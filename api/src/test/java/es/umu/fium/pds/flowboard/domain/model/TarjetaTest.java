@@ -83,7 +83,9 @@ class TarjetaTest {
 
         @Test
         void lanza_excepcion_si_se_descompleta_una_tarjeta_que_no_estaba_completada() {
-            assertThrows(IllegalStateException.class, () -> tarea().uncomplete(actor));
+            CardTask tarjeta = tarea();
+
+            assertThrows(IllegalStateException.class, () -> tarjeta.uncomplete(actor));
         }
 
         @Test
@@ -179,8 +181,10 @@ class TarjetaTest {
         void lanza_excepcion_si_se_quita_una_etiqueta_que_no_estaba() {
             CardTask tarjeta = tarea();
 
+            TagId inexistente = TagId.generate();
+
             assertThrows(IllegalStateException.class,
-                    () -> tarjeta.removeTag(TagId.generate(), actor));
+                    () -> tarjeta.removeTag(inexistente, actor));
         }
     }
 
@@ -272,8 +276,10 @@ class TarjetaTest {
         void lanza_excepcion_si_la_subtarea_no_existe() {
             CardTask tarjeta = tarea();
 
+            SubTaskId inexistente = SubTaskId.generate();
+
             assertThrows(IllegalStateException.class,
-                    () -> tarjeta.removeSubTask(SubTaskId.generate(), actor));
+                    () -> tarjeta.removeSubTask(inexistente, actor));
         }
     }
 
@@ -335,8 +341,10 @@ class TarjetaTest {
         void lanza_excepcion_si_el_item_no_existe() {
             CardChecklist tarjeta = checklist();
 
+            CheckItemId inexistente = CheckItemId.generate();
+
             assertThrows(IllegalStateException.class,
-                    () -> tarjeta.checkItem(CheckItemId.generate(), actor));
+                    () -> tarjeta.checkItem(inexistente, actor));
         }
     }
 
@@ -360,9 +368,11 @@ class TarjetaTest {
         void lanza_excepcion_al_anadir_una_subtarea_a_una_lista_de_comprobacion() {
             CardChecklist checklist = TableroMother.conListaDeComprobacion(tablero, "Preparar defensa");
 
+            CardId id = checklist.getId();
+            SubTask subtarea = new SubTask(SubTaskId.generate(), "Imprimir", "");
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> tablero.addSubTask(checklist.getId(),
-                            new SubTask(SubTaskId.generate(), "Imprimir", ""), propietario));
+                    () -> tablero.addSubTask(id, subtarea, propietario));
 
             assertEquals("La tarjeta no es de tipo CardTask", ex.getMessage());
         }
@@ -372,9 +382,11 @@ class TarjetaTest {
         void lanza_excepcion_al_anadir_un_item_de_comprobacion_a_una_tarea() {
             CardTask tarea = TableroMother.conTarea(tablero, "Redactar la memoria");
 
+            CardId id = tarea.getId();
+            CheckItem item = new CheckItem(CheckItemId.generate(), "Imprimir");
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> tablero.addCheckItem(tarea.getId(),
-                            new CheckItem(CheckItemId.generate(), "Imprimir"), propietario));
+                    () -> tablero.addCheckItem(id, item, propietario));
 
             assertEquals("La tarjeta no es de tipo CardChecklist", ex.getMessage());
         }

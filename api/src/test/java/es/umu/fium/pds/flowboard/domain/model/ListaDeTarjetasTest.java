@@ -1,6 +1,7 @@
 package es.umu.fium.pds.flowboard.domain.model;
 
 import es.umu.fium.pds.flowboard.domain.model.board.BoardId;
+import es.umu.fium.pds.flowboard.domain.model.board.card.Card;
 import es.umu.fium.pds.flowboard.domain.model.board.card.CardId;
 import es.umu.fium.pds.flowboard.domain.model.board.card.CardTask;
 import es.umu.fium.pds.flowboard.domain.model.board.cardlist.CardList;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestClassOrder;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -67,8 +70,10 @@ class ListaDeTarjetasTest {
         @ParameterizedTest
         @ValueSource(longs = {0L, -1L})
         void lanza_excepcion_si_la_capacidad_no_es_positiva(long capacidad) {
+            CardListId id = CardListId.generate();
+
             IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                    () -> new CardList(CardListId.generate(), "Por hacer", capacidad));
+                    () -> new CardList(id, "Por hacer", capacidad));
 
             assertEquals("El tamaño máximo debe ser mayor que 0", ex.getMessage());
         }
@@ -81,24 +86,29 @@ class ListaDeTarjetasTest {
 
         @Test
         void lanza_excepcion_si_la_capacidad_supera_el_maximo_por_uno() {
+            CardListId id = CardListId.generate();
+
             assertThrows(IllegalArgumentException.class,
-                    () -> new CardList(CardListId.generate(), "Por hacer",
-                            CardList.MAX_ALLOWED_SIZE + 1));
+                    () -> new CardList(id, "Por hacer", CardList.MAX_ALLOWED_SIZE + 1));
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"", "   "})
         void lanza_excepcion_si_el_titulo_esta_en_blanco(String titulo) {
+            CardListId id = CardListId.generate();
+
             IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                    () -> new CardList(CardListId.generate(), titulo, 50L));
+                    () -> new CardList(id, titulo, 50L));
 
             assertEquals("El título no puede estar vacío", ex.getMessage());
         }
 
         @Test
         void lanza_excepcion_si_la_capacidad_es_nula() {
+            CardListId id = CardListId.generate();
+
             assertThrows(NullPointerException.class,
-                    () -> new CardList(CardListId.generate(), "Por hacer", null));
+                    () -> new CardList(id, "Por hacer", null));
         }
 
         @Test
@@ -111,9 +121,10 @@ class ListaDeTarjetasTest {
 
         @Test
         void la_lista_de_completadas_valida_su_capacidad_igual_que_cualquier_otra() {
+            CardListId id = CardListId.generate();
+
             assertThrows(IllegalArgumentException.class,
-                    () -> CardList.generateUndroppeableCardList(
-                            CardListId.generate(), "Completadas", 0L));
+                    () -> CardList.generateUndroppeableCardList(id, "Completadas", 0L));
         }
     }
 
@@ -146,8 +157,10 @@ class ListaDeTarjetasTest {
             CardList lista = new CardList(CardListId.generate(), "Solo una", 1L);
             lista.insert(tarjeta("Ocupante"));
 
+            CardTask sobrante = tarjeta("Sobrante");
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> lista.insert(tarjeta("Sobrante")));
+                    () -> lista.insert(sobrante));
 
             assertAll(
                     () -> assertTrue(ex.getMessage().startsWith(
@@ -170,8 +183,10 @@ class ListaDeTarjetasTest {
         void lanza_excepcion_al_quitar_una_tarjeta_que_no_esta() {
             CardList lista = new CardList(CardListId.generate(), "Por hacer", 5L);
 
+            CardId inexistente = CardId.generate();
+
             IllegalStateException ex = assertThrows(IllegalStateException.class,
-                    () -> lista.remove(CardId.generate()));
+                    () -> lista.remove(inexistente));
 
             assertEquals("La tarjeta no existe en esta lista", ex.getMessage());
         }
@@ -181,8 +196,10 @@ class ListaDeTarjetasTest {
         void la_coleccion_de_tarjetas_que_devuelve_no_se_puede_modificar() {
             CardList lista = new CardList(CardListId.generate(), "Por hacer", 5L);
 
-            assertThrows(UnsupportedOperationException.class,
-                    () -> lista.getCards().add(tarjeta("Colada por la puerta de atrás")));
+            List<Card> soloLectura = lista.getCards();
+            CardTask colada = tarjeta("Colada por la puerta de atrás");
+
+            assertThrows(UnsupportedOperationException.class, () -> soloLectura.add(colada));
         }
     }
 

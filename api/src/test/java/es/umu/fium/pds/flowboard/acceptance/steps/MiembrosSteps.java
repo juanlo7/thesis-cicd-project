@@ -15,12 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class MiembrosSteps {
 
     private final ClienteApi api;
-    private final AutenticacionSteps autenticacion;
 
     @Autowired
-    MiembrosSteps(ClienteApi api, AutenticacionSteps autenticacion) {
+    MiembrosSteps(ClienteApi api) {
         this.api = api;
-        this.autenticacion = autenticacion;
     }
 
     @Cuando("{string} intenta degradar al propietario a lector")

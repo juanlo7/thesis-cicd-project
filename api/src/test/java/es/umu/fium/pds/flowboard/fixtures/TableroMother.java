@@ -75,7 +75,7 @@ public final class TableroMother {
                 .orElseThrow(() -> new IllegalStateException("El tablero no tiene lista de trabajo"));
     }
 
-    /** La lista de completadas, la indroppable que todo tablero tiene desde que nace. */
+    /** La lista de completadas, la indroppable que cada tablero tiene desde que nace. */
     public static CardList listaDeCompletadas(Board tablero) {
         return tablero.getLists().stream()
                 .filter(CardList::isUndroppable)

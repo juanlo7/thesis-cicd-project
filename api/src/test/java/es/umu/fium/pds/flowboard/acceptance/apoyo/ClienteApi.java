@@ -108,7 +108,7 @@ public class ClienteApi {
         if (bytes != null && bytes.length > 0) {
             try {
                 ultimoCuerpo = new com.fasterxml.jackson.databind.ObjectMapper().readTree(bytes);
-            } catch (Exception ignorado) {
+            } catch (Exception _) {
                 // Hay respuestas que no son JSON (el registro devuelve texto plano). No es un fallo.
             }
         }
