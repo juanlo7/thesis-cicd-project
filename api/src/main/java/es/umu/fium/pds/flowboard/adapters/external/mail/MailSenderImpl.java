@@ -2,7 +2,6 @@ package es.umu.fium.pds.flowboard.adapters.external.mail;
 
 import es.umu.fium.pds.flowboard.domain.model.auth.AccessCode;
 import es.umu.fium.pds.flowboard.domain.ports.output.external.MailSender;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -13,11 +12,12 @@ public class MailSenderImpl implements MailSender {
 
     private final JavaMailSender mailSender;
 
-    @Value("${app.security.email.code-expiration}")
-    private int codeExpiration;
+    private final int codeExpiration;
 
-    public MailSenderImpl(JavaMailSender mailSender){
+    public MailSenderImpl(JavaMailSender mailSender,
+                          @Value("${app.security.email.code-expiration}") int codeExpiration){
         this.mailSender = mailSender;
+        this.codeExpiration = codeExpiration;
     }
 
     @Override
