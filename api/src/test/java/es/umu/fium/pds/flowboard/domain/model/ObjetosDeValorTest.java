@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * Un objeto de valor que acepta datos invalidos deja de ser una garantia y pasa a ser un envoltorio:
  * si {@code Email} admite cualquier cadena, el resto del dominio ya no puede dar por hecho que un
- * correo es un correo. Por eso lo que se prueba aqui es sobre todo lo que deben rechazar.
+ * correo es un correo. Por eso lo que mas se prueba aqui es lo que deben rechazar.
  *
  * Los casos invalidos van parametrizados: son variaciones del mismo caso, y escribir un metodo por
  * cada una solo repetiria el cuerpo cambiando la cadena.
@@ -107,14 +107,17 @@ class ObjetosDeValorTest {
         @ParameterizedTest
         @ValueSource(strings = {"", "   "})
         void lanza_excepcion_si_el_nombre_esta_en_blanco(String nombre) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> new Tag(TagId.generate(), nombre, HexColor.of("#FF0000")));
+            TagId id = TagId.generate();
+            HexColor color = HexColor.of("#FF0000");
+
+            assertThrows(IllegalArgumentException.class, () -> new Tag(id, nombre, color));
         }
 
         @Test
         void lanza_excepcion_si_el_color_es_nulo() {
-            assertThrows(NullPointerException.class,
-                    () -> new Tag(TagId.generate(), "Urgente", null));
+            TagId id = TagId.generate();
+
+            assertThrows(NullPointerException.class, () -> new Tag(id, "Urgente", null));
         }
 
         @Test

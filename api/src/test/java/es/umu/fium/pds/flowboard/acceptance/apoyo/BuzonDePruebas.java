@@ -63,12 +63,15 @@ public class BuzonDePruebas {
      * un tiempo fijo daria una prueba que pasa en una maquina y falla en otra.
      */
     public String esperarCodigoPara(String direccion) {
-        for (int intento = 0; intento < 50; intento++) {
+        for (int intento = 0; intento < 25; intento++) {
             MimeMessage mensaje = buscar(direccion);
             if (mensaje != null) {
                 return extraerCodigo(GreenMailUtil.getBody(mensaje));
             }
-            esperarUnPoco();
+            // Espera a que llegue al menos un mensaje mas de los que ya hay. Es la primitiva de
+            // sincronizacion del propio servidor: devuelve en cuanto entra el correo, y agota el
+            // plazo si no entra ninguno, en lugar de dormir un tiempo fijo a ciegas.
+            SERVIDOR.waitForIncomingEmail(200, SERVIDOR.getReceivedMessages().length + 1);
         }
         throw new IllegalStateException("No llego ningun correo para " + direccion);
     }
@@ -83,7 +86,7 @@ public class BuzonDePruebas {
     private String destinatarios(MimeMessage mensaje) {
         try {
             return Arrays.toString(mensaje.getAllRecipients());
-        } catch (Exception e) {
+        } catch (Exception _) {
             return "";
         }
     }
@@ -96,12 +99,4 @@ public class BuzonDePruebas {
         return encontrado.group(1);
     }
 
-    private void esperarUnPoco() {
-        try {
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Espera interrumpida", e);
-        }
-    }
 }

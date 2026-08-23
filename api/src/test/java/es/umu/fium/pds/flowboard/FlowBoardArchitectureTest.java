@@ -210,7 +210,7 @@ class FlowBoardArchitectureTest {
                     + "instanciar la clase en una prueba sin contenedor");
 
     /**
-     * Todo cuerpo de peticion que entra por la API tiene que estar validado.
+     * Cualquier cuerpo de peticion que entra por la API tiene que estar validado.
      *
      * ArchUnit no trae una regla para esto, asi que se escribe la condicion: para cada metodo
      * publico de un controlador, si alguno de sus parametros lleva {@code @RequestBody}, ese
@@ -260,7 +260,7 @@ class FlowBoardArchitectureTest {
      * Imprime el acoplamiento de cada capa en la traza de la construccion.
      *
      * No falla nunca a proposito: no hay un valor "correcto" universal para estas metricas, y poner
-     * un umbral inventado seria justo lo que este proyecto evita en todo lo demas. Lo que aporta es
+     * un umbral inventado seria justo lo que este proyecto evita en el resto. Lo que aporta es
      * poder observar la evolucion, y una lectura concreta: en una arquitectura hexagonal el dominio
      * debe salir <strong>estable</strong> --inestabilidad cercana a 0, porque muchos dependen de el
      * y el no depende de nadie-- y los adaptadores, <strong>inestables</strong>. Si algun dia se
@@ -291,7 +291,7 @@ class FlowBoardArchitectureTest {
         tabla.append(separador).append("\n")
                 .append("  Ca = cuantos dependen de esta capa\n")
                 .append("  Ce = de cuantos depende esta capa\n")
-                .append("  A  = proporcion de tipos abstractos (0 = todo implementaciones)\n")
+                .append("  A  = proporcion de tipos abstractos (0 = solo implementaciones)\n")
                 .append("  I  = inestabilidad, Ce/(Ca+Ce) (0 = estable, 1 = inestable)\n");
 
         LOG.info(tabla.toString());
