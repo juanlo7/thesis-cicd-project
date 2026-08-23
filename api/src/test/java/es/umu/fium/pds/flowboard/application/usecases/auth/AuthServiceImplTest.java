@@ -54,7 +54,7 @@ class AuthServiceImplTest {
     // ==========================================
 
     @Test
-    void testRegister_NuevoUsuario_GuardaYEnviaCodigo() {
+    void registrar_un_usuario_nuevo_deberia_guardarlo_y_enviarle_el_codigo() {
         when(userRepository.existsByEmail(testEmail)).thenReturn(false);
         when(passwordEncoder.encode(testPassword)).thenReturn("encodedPass");
 
@@ -67,7 +67,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRegister_UsuarioExistentePeroNoValidado_NoVuelveAGuardarPeroEnviaCodigo() {
+    void registrar_a_quien_no_valido_todavia_deberia_reenviarle_el_codigo_sin_duplicarlo() {
         when(userRepository.existsByEmail(testEmail)).thenReturn(true);
         when(mockUser.isValidated()).thenReturn(false);
         when(userRepository.findByEmail(testEmail)).thenReturn(mockUser);
@@ -81,7 +81,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testValidate_CodigoCorrectoYValido_DevuelveTokensYActualizaUsuario() {
+    void validar_el_codigo_correcto_deberia_devolver_los_tokens_y_marcar_al_usuario() {
         String testCode = "ABC";
         AccessCode accessCode = new AccessCode(testEmail, testCode, LocalDateTime.now().plusMinutes(5));
         
@@ -103,7 +103,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testLogin_ClaseValida_AutenticaYRetornaTokens() {
+    void iniciar_sesion_con_credenciales_correctas_deberia_devolver_los_tokens() {
         when(userRepository.findByEmail(testEmail)).thenReturn(mockUser);
         when(jwtService.generateAccessToken(mockUser)).thenReturn("access-token");
         when(jwtService.generateRefreshToken(mockUser)).thenReturn("refresh-token");
@@ -119,7 +119,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRefreshToken_ClaseValida_RefrescaTokensCorrectamente() {
+    void refrescar_con_un_token_valido_deberia_devolver_tokens_nuevos() {
         String validAuthHeader = "Bearer valid-refresh-token";
         String extractedToken = "valid-refresh-token";
 
@@ -143,7 +143,7 @@ class AuthServiceImplTest {
     // ==========================================
 
     @Test
-    void testRegister_UsuarioExistenteYValidado_LanzaExcepcion() {
+    void lanza_excepcion_si_el_usuario_ya_estaba_validado() {
         when(userRepository.existsByEmail(testEmail)).thenReturn(true);
         when(mockUser.isValidated()).thenReturn(true);
         when(userRepository.findByEmail(testEmail)).thenReturn(mockUser);
@@ -159,7 +159,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testValidate_CodigoIncorrecto_LanzaExcepcion() {
+    void lanza_excepcion_si_el_codigo_no_coincide() {
         String correctCode = "ABC";
         String wrongCode = "XYZ";
         AccessCode accessCode = new AccessCode(testEmail, correctCode, LocalDateTime.now().plusMinutes(5));
@@ -176,7 +176,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testValidate_CodigoExpirado_LanzaExcepcion() {
+    void lanza_excepcion_si_el_codigo_ha_caducado() {
         String testCode = "ABC";
         // Simulamos un código expirado creándolo en el pasado
         AccessCode accessCode = new AccessCode(testEmail, testCode, LocalDateTime.now().minusMinutes(5));
@@ -193,7 +193,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testLogin_ClaseInvalida_LanzaExcepcionPorCredenciales() {
+    void lanza_excepcion_si_las_credenciales_no_son_correctas() {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenThrow(new BadCredentialsException("Bad credentials"));
 
@@ -206,7 +206,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRefreshToken_ClaseInvalida_HeaderNulo() {
+    void lanza_excepcion_si_la_cabecera_de_refresco_es_nula() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             authService.refreshToken(null);
         });
@@ -214,7 +214,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRefreshToken_ClaseInvalida_HeaderSinBearer() {
+    void lanza_excepcion_si_la_cabecera_de_refresco_no_lleva_bearer() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             authService.refreshToken("TokenInvalidoSinBearer");
         });
@@ -222,7 +222,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRefreshToken_ClaseInvalida_EmailNuloEnToken() {
+    void lanza_excepcion_si_el_token_de_refresco_no_lleva_correo() {
         String tokenWithoutEmail = "Bearer token-sin-email";
         when(jwtService.extractEmail("token-sin-email")).thenReturn(null);
 
@@ -233,7 +233,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRefreshToken_ClaseInvalida_TokenNoValidoParaUsuario() {
+    void lanza_excepcion_si_el_token_de_refresco_no_vale_para_ese_usuario() {
         String invalidTokenHeader = "Bearer token-caducado";
         String extractedToken = "token-caducado";
 
