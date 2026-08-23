@@ -291,6 +291,10 @@ pipeline {
             // casa con nada y no archiva peso muerto. Cuando falla, es con lo que se diagnostica
             // sin tener que reproducirlo.
             archiveArtifacts artifacts: 'e2e/test-results/**', allowEmptyArchive: true
+            // El informe de los escenarios de comportamiento, legible sin saber Java. Es la
+            // mitad del argumento de escribirlos en Gherkin: que los pueda leer quien describe el
+            // requisito, y no solo quien lo implementa.
+            archiveArtifacts artifacts: 'api/target/cucumber-reports/**', allowEmptyArchive: true
             // El espacio de trabajo se limpia siempre: dos builds seguidos no deben poder
             // compartir residuos. El repositorio local de Maven vive fuera, en un volumen, de
             // modo que limpiar no obliga a descargar las dependencias otra vez.

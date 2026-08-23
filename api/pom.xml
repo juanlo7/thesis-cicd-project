@@ -31,6 +31,7 @@
 		<junit.version>6.0.3</junit.version>
 		<cucumber.version>7.22.1</cucumber.version>
 		<pitest.version>1.25.9</pitest.version>
+		<greenmail.version>2.1.9</greenmail.version>
 		<pitest-junit5.version>1.2.3</pitest-junit5.version>
 
 		<!--
@@ -230,6 +231,43 @@
 			<version>1.4.1</version>
 			<scope>test</scope>
 		</dependency>
+
+		<!--
+			WebTestClient, con el que los escenarios de comportamiento atacan la API por HTTP.
+			Llega dentro de WebFlux, pero SOLO en ambito de prueba: la aplicacion sigue siendo
+			Spring MVC y no incorpora la pila reactiva.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webflux</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!--
+			Servidor SMTP en proceso. El registro de FlowBoard manda un codigo por correo y sin ese
+			codigo no hay sesion, de modo que sin un buzon al que hablar los escenarios no pasarian
+			de la pantalla de acceso. application-test.yml ya apuntaba al puerto 3025 desde hace
+			varios incrementos, pero la dependencia no estaba: era un cabo suelto.
+		-->
+		<dependency>
+			<groupId>com.icegreen</groupId>
+			<artifactId>greenmail</artifactId>
+			<version>${greenmail.version}</version>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>junit</groupId>
+					<artifactId>junit</artifactId>
+				</exclusion>
+			</exclusions>
+			<!--
+				El artefacto `greenmail-junit5` traeria junit:junit (JUnit 4) y, como
+				spring-boot-starter-parent gestiona la propiedad `junit.version` (aqui 6.0.3, para
+				JUnit Jupiter), Maven acabaria buscando un junit:junit:6.0.3 que no existe. Se usa
+				el artefacto base y el servidor se arranca a mano desde un enganche de Cucumber,
+				que es donde debe estar su ciclo de vida.
+			-->
+		</dependency>
 	</dependencies>
 
 
@@ -267,9 +305,22 @@
 							<timestampedReports>false</timestampedReports>
 
 							<!--
-								Umbrales fijados A PARTIR DE LA MEDICION, no inventados. La primera
-								ejecucion sobre el dominio dio: 343 mutantes, 91 detectados (27%),
-								219 sin cobertura y una fuerza de las pruebas del 73%.
+								Umbrales fijados A PARTIR DE LA MEDICION, no inventados.
+
+								MEDICION ACTUAL, sobre la bateria del dominio: 343 mutantes, 232
+								detectados (68%), 90 sin cobertura y una fuerza de las pruebas del
+								92%. La anterior, antes de que el dominio tuviera pruebas propias,
+								daba 91 detectados (27%), 219 sin cobertura y una fuerza del 73%:
+								la bateria era ESTRECHA (no llegaba a dos tercios del dominio)
+								aunque donde llegaba comprobase razonablemente bien.
+
+								Lo que movio la cifra no fue anadir cobertura sino comprobar lo que
+								ya se ejecutaba: de los 33 mutantes que sobrevivian, nueve
+								consistian en borrar la llamada a registerEvent y nadie se enteraba.
+								Hoy sobreviven 21.
+
+								Referencia historica de la primera ejecucion: 343 mutantes, 91
+								detectados (27%), 219 sin cobertura, fuerza del 73%.
 
 								Se ponen unos puntos por debajo para que no salten por ruido. Lo
 								que vigilan no es que las pruebas sean buenas, sino que no EMPEOREN:
@@ -283,8 +334,8 @@
 								sin comprobar su resultado: vigila la PROFUNDIDAD, que es la
 								pregunta que las pruebas de mutacion existen para responder.
 							-->
-							<mutationThreshold>25</mutationThreshold>
-							<testStrengthThreshold>68</testStrengthThreshold>
+							<mutationThreshold>65</mutationThreshold>
+							<testStrengthThreshold>88</testStrengthThreshold>
 						</configuration>
 						<dependencies>
 							<dependency>
@@ -378,8 +429,6 @@
 					<excludes>
 						<!-- Las dos de Testcontainers y la de Cucumber, que tambien lo usa. -->
 						<exclude>**/*IntegrationTest.java</exclude>
-						<!-- Levanta el contexto de Spring completo, y con el la base de datos. -->
-						<exclude>**/FlowBoardApplicationTests.java</exclude>
 					</excludes>
 				</configuration>
 			</plugin>
@@ -407,7 +456,6 @@
 					-->
 					<includes>
 						<include>**/*IntegrationTest.java</include>
-						<include>**/FlowBoardApplicationTests.java</include>
 					</includes>
 				</configuration>
 			</plugin>

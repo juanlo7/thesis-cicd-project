@@ -17,8 +17,21 @@ spring:
   mail:
     host: "localhost"
     port: 3025
-    username: "tests@flowboard.local"
-    password: "dummy"
+    # Sin usuario ni contrasena: con ellos, JavaMailSender intenta autenticarse contra un buzon
+    # que no tiene cuentas y el envio falla con "Authentication failed".
+    username: ""
+    password: ""
+    # El buzon en proceso no pide autenticacion ni habla TLS. Sin desactivarlos aqui, el envio
+    # falla con "Authentication failed" y --como el endpoint de registro captura toda excepcion y
+    # responde 403-- el escenario ve un rechazo del registro y no un problema de correo. Es la
+    # misma incidencia que aparecio al dar un buzon de pruebas a preproduccion.
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+            required: false
   # En los tests no se lee ningun fichero .env de ningun nombre: todo lo necesario esta aqui.
   config:
     import: ""

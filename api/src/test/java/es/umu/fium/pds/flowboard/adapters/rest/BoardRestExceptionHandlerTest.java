@@ -24,7 +24,7 @@ class BoardRestExceptionHandlerTest {
                 .build();
     }
     @Test
-    void boardNotFound_mapsTo404() throws Exception {
+    void tablero_inexistente_deberia_responder_404() throws Exception {
         mockMvc.perform(get("/test/not-found"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -32,7 +32,7 @@ class BoardRestExceptionHandlerTest {
                 .andExpect(jsonPath("$.error").value("Not Found"));
     }
     @Test
-    void illegalArgument_mapsTo400() throws Exception {
+    void argumento_invalido_deberia_responder_400() throws Exception {
         mockMvc.perform(get("/test/bad-request"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -40,7 +40,7 @@ class BoardRestExceptionHandlerTest {
                 .andExpect(jsonPath("$.error").value("Bad Request"));
     }
     @Test
-    void security_mapsTo403() throws Exception {
+    void fallo_de_seguridad_deberia_responder_403() throws Exception {
         mockMvc.perform(get("/test/forbidden"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -48,7 +48,7 @@ class BoardRestExceptionHandlerTest {
                 .andExpect(jsonPath("$.error").value("Forbidden"));
     }
     @Test
-    void generic_mapsTo500() throws Exception {
+    void excepcion_no_prevista_deberia_responder_500() throws Exception {
         mockMvc.perform(get("/test/error"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -62,7 +62,7 @@ class BoardRestExceptionHandlerTest {
      */
 
     @Test
-    void invalidEmailFormat_mapsTo400() throws Exception {
+    void correo_mal_formado_deberia_responder_400() throws Exception {
         mockMvc.perform(get("/test/invalid-email"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
@@ -70,7 +70,7 @@ class BoardRestExceptionHandlerTest {
     }
 
     @Test
-    void userNotFound_mapsTo404() throws Exception {
+    void usuario_inexistente_deberia_responder_404() throws Exception {
         mockMvc.perform(get("/test/user-not-found"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
@@ -78,7 +78,7 @@ class BoardRestExceptionHandlerTest {
     }
 
     @Test
-    void mailFailure_mapsTo502() throws Exception {
+    void fallo_al_enviar_correo_deberia_responder_502() throws Exception {
         mockMvc.perform(get("/test/mail-failure"))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.status").value(502))
@@ -92,7 +92,7 @@ class BoardRestExceptionHandlerTest {
      * /v3/api-docs dejaba de tener controlador y devolvia 500 en lugar de 404.
      */
     @Test
-    void missingStaticResource_mapsTo404() throws Exception {
+    void ruta_inexistente_sin_recurso_deberia_responder_404() throws Exception {
         mockMvc.perform(get("/test/no-resource"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
