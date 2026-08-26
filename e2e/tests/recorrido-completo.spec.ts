@@ -4,12 +4,11 @@ import { registrarYEntrar } from './apoyo/sesion';
 /**
  * El recorrido critico de FlowBoard, de punta a punta y sobre el entorno desplegado.
  *
- * Un solo camino largo en lugar de muchas comprobaciones sueltas, y a proposito: lo que estas
- * pruebas aportan sobre las unitarias no es cubrir mas casos --para eso ya estan aquellas, que
- * son mas baratas y mas precisas-- sino comprobar que las piezas encajan cuando el codigo esta
- * empaquetado en una imagen, desplegado en un contenedor, hablando por la red con su base de
- * datos real. Un camino largo ejercita esa cadena entera; veinte comprobaciones cortas la
- * ejercitarian veinte veces sin anadir nada.
+ * Un solo camino largo en lugar de muchas comprobaciones sueltas. Lo que estas pruebas aportan
+ * sobre las unitarias no es cubrir mas casos, sino comprobar que las piezas encajan con el codigo
+ * empaquetado en una imagen, desplegado en un contenedor y hablando por la red con su base de
+ * datos real. Un camino largo ejercita esa cadena entera; veinte cortas la ejercitarian veinte
+ * veces sin anadir nada.
  */
 test.describe('recorrido critico', () => {
   // El registro espera a que llegue un correo y la aplicacion arranca contenedores por debajo:

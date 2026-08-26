@@ -12,19 +12,10 @@ import java.util.regex.Pattern;
 /**
  * Servidor SMTP en proceso para los escenarios de comportamiento.
  *
- * POR QUE HACE FALTA
- *
- * El registro de FlowBoard es en dos pasos: la aplicacion manda un codigo por correo y sin ese
- * codigo no hay sesion. Como los escenarios entran ahora por la API REST, que exige un token, sin
- * un buzon al que hablar no pasarian de la pantalla de acceso y comprobarian lo mismo que ya
- * comprueba el health check.
- *
- * Es el equivalente en proceso del buzon de preproduccion que usan las pruebas de sistema, y por la
- * misma razon: se lee el codigo del correo realmente enviado, en lugar de sacarlo de la base de
- * datos. Asi el escenario no sabe nada de como esta implementada la aplicacion.
- *
- * El puerto lo elige el sistema y se le comunica a la aplicacion al construir el contexto: un
- * puerto fijo hacia chocar dos builds simultaneos del mismo agente.
+ * <p>El registro es en dos pasos y sin el codigo que llega por correo no hay sesion, asi que los
+ * escenarios, que entran por la API REST, no pasarian de la pantalla de acceso. Se lee del correo
+ * realmente enviado y no de la base de datos, para que el escenario no sepa como esta implementada
+ * la aplicacion. Es el equivalente en proceso del buzon de preproduccion.
  */
 @Component
 public class BuzonDePruebas {
@@ -32,8 +23,7 @@ public class BuzonDePruebas {
     private static final Pattern CODIGO = Pattern.compile("es:\\s*([A-Za-z0-9]+)");
 
     /**
-     * El servidor lo arranca {@link es.umu.fium.pds.flowboard.AbstractIntegrationTest}, en un puerto
-     * libre y una sola vez por JVM, junto al contenedor de PostgreSQL. Aqui solo se lee.
+     * Lo arranca {@link es.umu.fium.pds.flowboard.AbstractIntegrationTest}, una sola vez por JVM.
      */
     private static final GreenMail SERVIDOR = es.umu.fium.pds.flowboard.AbstractIntegrationTest.BUZON;
 

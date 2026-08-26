@@ -12,19 +12,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Base de las pruebas que necesitan la aplicacion en marcha con su base de datos.
  *
- * <p>Levanta un PostgreSQL real y efimero en lugar de una base de datos embebida. Esto tiene dos
- * consecuencias buenas: las pruebas de integracion se ejercitan contra el mismo motor que
- * produccion, y <strong>las migraciones de Flyway se aplican en cada ejecucion</strong>, con lo que
- * cualquier divergencia entre las migraciones y el modelo de entidades hace fallar la construccion
- * (la aplicacion arranca con {@code ddl-auto: validate}).
+ * <p>Levanta un PostgreSQL real y efimero, de modo que las pruebas se ejercitan contra el mismo
+ * motor que produccion y las migraciones de Flyway se aplican en cada ejecucion: si divergen del
+ * modelo de entidades, el arranque con {@code ddl-auto: validate} hace fallar la construccion.
  *
- * <p>La clase se importa de {@code org.testcontainers.postgresql}, no de
- * {@code org.testcontainers.containers}: Testcontainers 2.0 movio cada contenedor a su propio
- * paquete y dejo la ubicacion antigua marcada como obsoleta. La nueva ademas ya no es generica.
- *
- * <p>El contenedor se arranca una sola vez por JVM desde el bloque estatico, en lugar de usar
- * {@code @Testcontainers}, que lo arrancaria y pararia una vez por clase de prueba. Ryuk, el
- * contenedor auxiliar de Testcontainers, se encarga de retirarlo al terminar.
+ * <p>El contenedor se arranca una sola vez por JVM desde el bloque estatico y no con
+ * {@code @Testcontainers}, que lo levantaria y pararia una vez por clase.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -34,17 +27,12 @@ public abstract class AbstractIntegrationTest {
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
     /**
-     * Buzon SMTP en proceso, en un <strong>puerto libre elegido por el sistema</strong>.
+     * Buzon SMTP en proceso, en un puerto libre elegido por el sistema. El registro manda un codigo
+     * por correo, asi que sin buzon las pruebas que completan un alta no pasan de ahi.
      *
-     * El registro de FlowBoard manda un codigo por correo, asi que sin un buzon al que hablar las
-     * pruebas que completan un alta no pasan de ahi.
-     *
-     * <p>El puerto no puede ser fijo, y esto costo un build en rojo: el agente de integracion tiene
-     * <strong>dos ejecutores</strong>, de modo que dos ramas se construyen a la vez, cada una en su
-     * JVM, y ambas intentaban abrir el 3025. La segunda fallaba con {@code Address already in use}.
-     * Un servidor por JVM no basta cuando hay varias JVM en la misma maquina: <strong>el puerto es
-     * un recurso del sistema operativo</strong>. Con el puerto 0 lo asigna el, y no hay nada que
-     * disputarse.
+     * <p>El puerto no puede ser fijo: el agente tiene dos ejecutores, y dos builds simultaneos en
+     * JVM distintas intentaban abrir el mismo y el segundo fallaba con {@code Address already in
+     * use}.
      */
     private static final int PUERTO_SMTP = puertoLibre();
 
@@ -57,13 +45,7 @@ public abstract class AbstractIntegrationTest {
         Runtime.getRuntime().addShutdownHook(new Thread(BUZON::stop));
     }
 
-    /**
-     * Pide al sistema un puerto libre y lo suelta.
-     *
-     * Entre soltarlo y que GreenMail lo tome hay una ventana teorica en la que otro proceso podria
-     * cogerlo, pero es la forma habitual de resolver esto y no depende de que la biblioteca informe
-     * correctamente del puerto que acabo asignandose.
-     */
+    /** Pide al sistema un puerto libre y lo suelta para que lo tome GreenMail. */
     private static int puertoLibre() {
         try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
             return socket.getLocalPort();
@@ -73,10 +55,8 @@ public abstract class AbstractIntegrationTest {
     }
 
     /**
-     * Publica a la aplicacion el puerto que el sistema acabo de asignar al buzon.
-     *
-     * Se resuelve al construir el contexto, cuando el servidor ya esta arrancado y su puerto real se
-     * conoce; declararlo en {@code application-test.yml} exigiria saberlo de antemano.
+     * Publica a la aplicacion el puerto asignado al buzon. Declararlo en
+     * {@code application-test.yml} exigiria conocerlo de antemano.
      */
     @DynamicPropertySource
     static void configurarCorreo(DynamicPropertyRegistry registro) {

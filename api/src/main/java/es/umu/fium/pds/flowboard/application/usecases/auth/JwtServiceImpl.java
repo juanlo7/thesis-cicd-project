@@ -21,13 +21,9 @@ public class JwtServiceImpl implements JwtService {
     private final Long refreshTokenExpiration;
 
     /**
-     * La configuracion entra por el constructor, no por reflexion sobre campos.
-     *
-     * Con {@code @Value} sobre los campos, esta clase solo podia existir dentro de un contenedor de
-     * Spring: no habia forma de construirla en una prueba, y por eso no tenia ninguna --se mockeaba
-     * siempre, de modo que la firma, la caducidad y la validacion reales del token no se ejercitaban
-     * nunca--. Por el constructor, los campos pueden ser {@code final} y la clase se instancia con
-     * tres valores.
+     * La configuracion entra por el constructor y no por reflexion sobre campos: asi los campos
+     * pueden ser {@code final} y la clase se instancia con tres valores, sin contenedor de Spring,
+     * que es lo que permite probar la firma y la caducidad reales del token.
      */
     public JwtServiceImpl(
             @Value("${app.security.jwt.secret-key}") String secretKey,

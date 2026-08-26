@@ -24,10 +24,9 @@ spring:
     # que no tiene cuentas y el envio falla con "Authentication failed".
     username: ""
     password: ""
-    # El buzon en proceso no pide autenticacion ni habla TLS. Sin desactivarlos aqui, el envio
-    # falla con "Authentication failed" y --como el endpoint de registro captura toda excepcion y
-    # responde 403-- el escenario ve un rechazo del registro y no un problema de correo. Es la
-    # misma incidencia que aparecio al dar un buzon de pruebas a preproduccion.
+    # El buzon en proceso no pide autenticacion ni habla TLS. Sin desactivarlos, el envio falla con
+    # "Authentication failed", y como el endpoint de registro captura toda excepcion y responde 403
+    # el escenario ve un rechazo del registro y no un problema de correo.
     properties:
       mail:
         smtp:

@@ -32,7 +32,7 @@ public record BoardMember(UserId userId, BoardRole role) {
     public boolean canManageBoard() { return role.canManageBoard(); }
     public boolean isOwner()        { return role == BoardRole.OWNER; }
 
-    //Devuelve una instancia con el rol cambiado (RECORD)
+    //Es un record: cambiar el rol devuelve una instancia nueva
     public BoardMember withRole(BoardRole newRole) {
         Objects.requireNonNull(newRole, "El nuevo rol no puede ser null");
         return new BoardMember(this.userId, newRole);

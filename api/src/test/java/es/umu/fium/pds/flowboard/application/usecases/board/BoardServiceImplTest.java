@@ -56,15 +56,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Pruebas del caso de uso, no del dominio.
- *
- * Lo que le corresponde a esta capa es la orquestacion: cargar el agregado, invocar el metodo de
- * dominio, guardar y publicar los eventos que ese metodo haya registrado. Las reglas de negocio se
- * comprueban en las pruebas del dominio, que no necesitan dobles de prueba.
- *
- * Los eventos se capturan con {@link ArgumentCaptor} y se comprueba CUAL se publico. La version
- * anterior se conformaba con {@code verify(publisher, atLeastOnce()).publishEvent(any())}, que pasa
- * igual si se publica el evento correcto, uno equivocado o quince de mas.
+ * Pruebas del caso de uso y no del dominio: lo que le corresponde a esta capa es la orquestacion,
+ * es decir, cargar el agregado, invocar el metodo de dominio, guardar y publicar los eventos que
+ * ese metodo haya registrado. Los eventos se capturan con {@link ArgumentCaptor} para comprobar
+ * cual se publico, y no solo que se publicara alguno.
  */
 @TestClassOrder(ClassOrderer.OrderAnnotation.class)
 class BoardServiceImplTest {
@@ -137,8 +132,7 @@ class BoardServiceImplTest {
 
         /**
          * deleteBoard es el unico caso de uso que publica su evento directamente en vez de drenarlo
-         * del agregado --el tablero ya no existe cuando toca publicarlo--. Esa asimetria no la
-         * comprobaba nadie.
+         * del agregado, porque el tablero ya no existe cuando toca publicarlo.
          */
         @Test
         void eliminar_un_tablero_deberia_borrarlo_y_publicar_su_evento() {

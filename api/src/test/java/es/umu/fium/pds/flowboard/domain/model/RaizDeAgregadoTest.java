@@ -19,13 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pruebas del ciclo de vida de los eventos en la raiz de agregado.
- *
- * Es una clase de once lineas utiles, y aun asi sostiene el historial entero: si
- * pullDomainEvents no vacia la lista, cada guardado vuelve a publicar los eventos del anterior y el
- * historial se llena de duplicados; si la coleccion que devuelve fuera modificable, cualquiera
- * podria alterar lo que esta a punto de publicarse. Ninguna de las dos cosas la comprobaba nadie
- * --el mutante que borraba el clear() sobrevivia a la bateria entera--.
+ * Pruebas del ciclo de vida de los eventos en la raiz de agregado. Es una clase de once lineas
+ * utiles que sostiene el historial entero: si pullDomainEvents no vacia la lista, cada guardado
+ * vuelve a publicar los eventos del anterior y el historial se llena de duplicados; si la
+ * coleccion que devuelve fuera modificable, cualquiera podria alterar lo que esta a punto de
+ * publicarse.
  */
 @DisplayName("Raiz de agregado y ciclo de vida de los eventos")
 class RaizDeAgregadoTest {

@@ -14,14 +14,9 @@ import java.util.UUID;
 /**
  * Cliente HTTP compartido por todos los pasos, y estado del escenario en curso.
  *
- * Es el "world" de Cucumber: cada escenario recibe una instancia nueva --el ambito de los pasos es
- * el escenario-- de modo que el token, la ultima respuesta y el tablero en juego no se filtran de
- * un escenario a otro.
- *
- * Los escenarios atacan la aplicacion por la red, sobre el puerto real en el que se ha levantado, y
- * no conocen ninguna clase de dentro salvo los DTO del contrato. Esa es la diferencia con la
- * version anterior, que entraba por el puerto de entrada del dominio y por tanto se saltaba el
- * filtro JWT, la cadena de seguridad, el controlador y el mapeo.
+ * <p>Cada escenario recibe una instancia nueva, de modo que el token, la ultima respuesta y el
+ * tablero en juego no se filtran de uno a otro. Los escenarios atacan la aplicacion por la red,
+ * sobre el puerto real, y no conocen ninguna clase de dentro salvo los DTO del contrato.
  */
 @Component
 public class ClienteApi {
@@ -42,11 +37,9 @@ public class ClienteApi {
     }
 
     /**
-     * El puerto se resuelve la primera vez que se usa, no al construir el bean.
-     *
-     * {@code local.server.port} lo publica Spring Boot <em>despues</em> de levantar el servidor, de
-     * modo que leerlo en el constructor --o con {@code @Value} sobre un campo-- rompe el arranque
-     * del contexto con un PlaceholderResolutionException.
+     * El puerto se resuelve la primera vez que se usa: Spring Boot publica
+     * {@code local.server.port} despues de levantar el servidor, asi que leerlo al construir el
+     * bean rompe el arranque del contexto.
      */
     private WebTestClient cliente() {
         if (cliente == null) {
@@ -158,12 +151,8 @@ public class ClienteApi {
     }
 
     /**
-     * Direccion distinta en cada escenario.
-     *
-     * El entorno de prueba conserva su base de datos entre escenarios, asi que una direccion fija
-     * haria fallar el segundo con "este email ya esta en uso" y el fallo pareceria de la prueba
-     * cuando seria un residuo del anterior. Aislar por identidad, y no vaciando la base, es lo que
-     * permite ademas que los escenarios no se pisen entre si.
+     * Direccion distinta en cada escenario: la base de datos se conserva entre ellos, y con una
+     * fija el segundo fallaria con "este email ya esta en uso".
      */
     public static String correoUnico() {
         return "escenario-" + UUID.randomUUID() + "@flowboard.test";

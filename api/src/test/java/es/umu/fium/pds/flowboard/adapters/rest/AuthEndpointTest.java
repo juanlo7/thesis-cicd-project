@@ -109,10 +109,9 @@ class AuthEndpointTest {
     }
 
     /**
-     * El endpoint de refresco no lo probaba nadie, y es el que sostiene que una sesion siga viva
-     * sin volver a pedir credenciales. Ademas devuelve el mensaje de error en el cuerpo, con la
-     * clave "error message" --con espacio--, que es una peculiaridad del contrato que conviene
-     * dejar fijada por una prueba.
+     * El endpoint de refresco es el que sostiene que una sesion siga viva sin volver a pedir
+     * credenciales. Devuelve el mensaje de error en el cuerpo con la clave "error message", con
+     * espacio, que es una peculiaridad del contrato que conviene dejar fijada por una prueba.
      */
     @Test
     void refrescar_deberia_responder_200_con_los_tokens_nuevos() throws Exception {
