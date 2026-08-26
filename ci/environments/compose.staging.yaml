@@ -1,117 +1,29 @@
-# =====================================================================================
-# Entorno de preproduccion (§3.2 del diseno).
+# Lo que preproduccion anade sobre compose.entorno.yaml: un buzon de pruebas.
 #
-# Reproduce las condiciones de produccion y actua como ultima barrera antes de publicar.
-# Es donde se ejecutan las pruebas de sistema (§2.7) y las de carga (§2.8), que necesitan
-# la aplicacion realmente desplegada.
+# El registro de FlowBoard manda un codigo por correo y sin el no hay sesion, asi que sin un SMTP
+# al que hablar las pruebas de sistema no pasarian de la pantalla de acceso. Mailpit acepta
+# cualquier correo, no lo entrega y lo expone por HTTP, de modo que las pruebas leen el codigo
+# por la red igual que leen la aplicacion y siguen siendo un cliente de red puro.
 #
-# Tres ficheros independientes y no uno solo parametrizado: cada uno declara su propia red,
-# su puerto, su instancia de base de datos con su volumen y su configuracion. Asi los
-# entornos no comparten estado y un cambio en uno no puede afectar a los demas, que es
-# justo lo que se persigue al mantenerlos separados. Un unico fichero parametrizado seria
-# mas compacto, pero haria menos clara esa separacion y aumentaria el riesgo de aplicar por
-# error la configuracion de un entorno en otro.
-#
-# Este fichero NO construye la imagen: la consume. Esa es la diferencia con el compose.yaml
-# de la raiz del repositorio, que es el bucle de trabajo local del desarrollador y si
-# construye desde el codigo fuente. Aqui la imagen llega ya construida desde el registro,
-# que es lo que hace literal el "construir una vez y promocionar" de §1.4.
-#
-#   docker compose -f ci/environments/compose.staging.yaml \
-#                  --env-file ci/environments/staging.env up -d
-#   curl -fsS http://localhost:8082/actuator/health
-# =====================================================================================
-
-name: flowboard-staging
+# Es la unica desviacion respecto a producir las mismas condiciones que produccion, y esta
+# acotada: el artefacto desplegado es la misma imagen, y esto sustituye a un servidor de correo
+# que ya existia.
 
 services:
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: ${DB_NAME:?}
-      POSTGRES_USER: ${DB_USER:?}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
-    # El puerto de PostgreSQL NO se publica al host, a diferencia del compose de desarrollo
-    # local. La aplicacion la alcanza por la red interna de Compose; publicarlo haria que
-    # los tres entornos se disputasen el 5432 y expondria la base de datos sin necesidad.
-    volumes:
-      - db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?} -d ${DB_NAME:?}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
-  # ---------------------------------------------------------------------------------------
-  # Servidor de correo de pruebas. SOLO en preproduccion; produccion no lo lleva.
-  #
-  # POR QUE HACE FALTA. El registro de FlowBoard es en dos pasos: la aplicacion manda un
-  # codigo por correo y sin ese codigo no hay sesion. Sin un servidor SMTP al que hablar, el
-  # envio falla y el registro responde 403, de modo que las pruebas de sistema no pasarian de
-  # la pantalla de acceso y la "verificacion mas exigente del flujo" (§1.4) se quedaria
-  # comprobando que la aplicacion arranca, que es lo que ya hace el health check.
-  #
-  # POR QUE ESTE Y NO UN SMTP DE VERDAD. Mailpit acepta cualquier correo, no lo entrega a
-  # nadie y lo expone por una API HTTP. Asi las pruebas leen el codigo por la red, igual que
-  # leen la aplicacion, y siguen siendo un cliente de red puro: podrian ejecutarse contra un
-  # entorno remoto sin cambiar nada. La alternativa --sacar el codigo de la base de datos--
-  # las habria acoplado a como esta desplegado el entorno.
-  #
-  # LA DESVIACION, DICHA CLARO. §3.2 pide que preproduccion reproduzca las condiciones de
-  # produccion, y con esto deja de hacerlo del todo. Se acota: el artefacto desplegado sigue
-  # siendo exactamente la misma imagen, y este contenedor no es una dependencia nueva de la
-  # aplicacion sino el sustituto de una que ya existia --un servidor de correo--. Lo que
-  # cambia es a quien se le habla, no si se habla.
   mail:
     image: axllent/mailpit:v1.31.0
     environment:
-      # Sin autenticacion ni TLS: es un buzon desechable en una red privada del anfitrion.
+      # Buzon desechable en una red privada del anfitrion
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
     ports:
-      # Solo la API y la interfaz web. El puerto SMTP (1025) NO se publica: quien lo usa es la
-      # aplicacion, por la red interna de Compose.
+      # Solo la API y la interfaz. El 1025 lo usa la aplicacion por la red interna
       - "8025:8025"
-    # Sin volumen: los mensajes son desechables y no deben sobrevivir a una recreacion. Que se
-    # pierdan es lo correcto, porque cada ejecucion de las pruebas usa una direccion nueva.
+    # Sin volumen: cada ejecucion de las pruebas usa una direccion nueva
     restart: unless-stopped
 
   app:
-    # Etiqueta inmutable ligada al commit. Revertir (§3.5) es poner aqui la etiqueta
-    # anterior --que sigue en el registro-- y volver a levantar.
-    image: localhost:5000/flowboard:${IMAGE_TAG:?define IMAGE_TAG en ci/environments/staging.env}
     depends_on:
-      # El correo tiene que estar aceptando conexiones antes que la aplicacion: el primer
-      # registro que llegue con el buzon aun sin abrir fallaria, y como el endpoint captura
-      # toda excepcion, lo haria en silencio y devolviendo 403.
+      # El primer registro que llegase con el buzon sin abrir fallaria en silencio con un 403
       mail:
         condition: service_started
-      db:
-        # La aplicacion arranca con ddl-auto: validate y Flyway: necesita la base de datos
-        # aceptando conexiones, no solo el contenedor creado.
-        condition: service_healthy
-    environment:
-      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:?}
-      DB_USER: ${DB_USER:?}
-      DB_PASSWORD: ${DB_PASSWORD:?}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
-      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      # Por defecto `true`, que es lo que exige un servidor de correo real. Preproduccion los
-      # pone a `false` para hablar con su buzon de pruebas.
-      MAIL_AUTH: ${MAIL_AUTH:-true}
-      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
-      SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_ENABLED:-true}
-      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_ENABLED:-true}
-    ports:
-      - "8082:8080"
-    # §3.3: estrategia de recreacion. `docker compose up -d` con una IMAGE_TAG distinta para
-    # el contenedor de la aplicacion y arranca el nuevo; el de la base de datos sigue en
-    # marcha y sus datos permanecen en el volumen.
-    restart: unless-stopped
-
-volumes:
-  db-data:

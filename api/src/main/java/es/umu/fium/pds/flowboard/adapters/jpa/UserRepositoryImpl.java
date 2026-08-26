@@ -32,13 +32,7 @@ public class UserRepositoryImpl implements UserRepository {
     public User findByEmail(String email) {
         UserEntity entity = userJpaRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("No existe ningun usuario con el correo " + email));
-        return User.reconstitute(
-                entity.getUserId(),
-                entity.getName(),
-                entity.getEmail(),
-                entity.getPasswordHash(),
-                entity.isValidated()
-        );
+        return userEntityMapper.toDomain(entity);
     }
 
     @Override
@@ -50,13 +44,6 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findById(UserId userId) {
-        return userJpaRepository.findById(userId.value())
-                .map(entity -> User.reconstitute(
-                        entity.getUserId(),
-                        entity.getName(),
-                        entity.getEmail(),
-                        entity.getPasswordHash(),
-                        entity.isValidated()
-                ));
+        return userJpaRepository.findById(userId.value()).map(userEntityMapper::toDomain);
     }
 }

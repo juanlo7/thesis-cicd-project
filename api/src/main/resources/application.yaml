@@ -2,13 +2,9 @@ spring:
   application:
     name: FlowBoard
 
-  # Solo para desarrollo local: en contenedor la configuracion llega por variables de
-  # entorno, que tienen mayor precedencia que este fichero.
-  #
-  # El fichero se llama `development.env` (y no `.env`) para que el plugin EnvFile de
-  # IntelliJ pueda seleccionarlo en la configuracion de ejecucion de desarrollo, dejando
-  # sitio a un `production.env` o un `staging.env` con el mismo criterio de nombrado.
-  # La ruta es relativa al directorio de trabajo del proceso, que es `api/`.
+  # Solo para desarrollo local: en contenedor la configuracion llega por variables de entorno,
+  # que tienen mas precedencia. Se llama `development.env` y no `.env` para que el plugin EnvFile
+  # de IntelliJ pueda seleccionarlo. La ruta es relativa al directorio de trabajo, que es `api/`
   config:
     import: optional:file:../development.env[.properties]
 
@@ -17,16 +13,13 @@ spring:
     username: ${DB_USER:flowboard}
     password: ${DB_PASSWORD:flowboard}
     hikari:
-      # Por defecto son 30 s. Con la base de datos caida, el health check se quedaba colgado
-      # ese tiempo en lugar de responder DOWN, superando el timeout del HEALTHCHECK del
-      # contenedor y del sondeo posterior al despliegue. Con 5 s el fallo se reporta rapido,
-      # y ademas una peticion normal deja de esperar medio minuto si el pool se agota.
+      # Por defecto son 30 s, y con la base de datos caida el health check se quedaba colgado ese
+      # tiempo en lugar de responder DOWN, agotando el HEALTHCHECK del contenedor
       connection-timeout: 5000
 
   jpa:
     hibernate:
-      # El esquema lo gobierna Flyway. `validate` garantiza que las migraciones y el modelo
-      # de entidades no divergen: si lo hacen, la aplicacion no arranca.
+      # El esquema lo gobierna Flyway: si las migraciones y las entidades divergen, no arranca
       ddl-auto: validate
     show-sql: false
     open-in-view: false
@@ -43,17 +36,10 @@ spring:
     properties:
       mail:
         smtp:
-          # Externalizados como el resto de la configuracion. Estaban fijos a `true`, lo que
-          # ataba la aplicacion a un servidor de correo con autenticacion y TLS y le impedia
-          # hablar con cualquier otro. Se noto al dar a preproduccion un buzon de pruebas para
-          # que las pruebas de sistema pudieran completar el registro: el envio fallaba con
-          # "Authentication failed" y el registro respondia 403.
-          #
-          # Los valores por defecto son los de antes, de modo que un entorno que no diga nada
-          # se comporta igual que siempre.
+          # Externalizados para que un entorno con buzon de pruebas pueda apagarlos; por defecto
+          # quedan activos, que es lo que exige un servidor de correo real
           auth: ${MAIL_AUTH:true}
-          # En bloque y no en linea: un ${...} dentro de una asignacion `{clave: valor}` rompe
-          # el analizador de YAML, que lo interpreta como el comienzo de otra asignacion.
+          # En bloque y no en linea: un ${...} dentro de `{clave: valor}` rompe el analizador
           starttls:
             enable: ${MAIL_STARTTLS:true}
             required: ${MAIL_STARTTLS:true}
@@ -61,9 +47,8 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
-# Observabilidad minima (§3.5 y §3.6 del diseno). Se exponen solo los tres puntos que se
-# usan: el health check que consulta el pipeline tras desplegar, la informacion de version
-# y las metricas de funcionamiento (peticiones, tiempos de respuesta, pool de conexiones).
+# Solo los tres puntos que se usan: el health check que consulta el pipeline tras desplegar, la
+# informacion de version y las metricas de funcionamiento.
 management:
   endpoints:
     web:
@@ -71,19 +56,15 @@ management:
         include: health,info,metrics
   endpoint:
     health:
-      # Sin detalles: el estado agregado ya refleja el de la base de datos, y asi no se
-      # filtra informacion de infraestructura a un punto de acceso publico.
+      # Sin detalles: el estado agregado ya refleja el de la base de datos, y este punto de
+      # acceso es publico
       show-details: never
       # Anade los grupos liveness y readiness, equivalentes a las sondas de un orquestador.
       probes:
         enabled: true
   health:
-    # El indicador de correo se desactiva a proposito. Comprueba que el servidor SMTP
-    # responde y esta autenticado, algo que NO es condicion para dar un despliegue por
-    # bueno: la aplicacion funciona sin correo, y solo fallan el envio de codigos de
-    # acceso y las invitaciones, que ya devuelven su propio error al invocarse. Dejarlo
-    # activo haria que el pipeline marcase como fallido cualquier despliegue en el que
-    # Gmail no fuese alcanzable.
+    # El indicador de correo se desactiva a proposito: que el SMTP responda no es condicion para
+    # dar un despliegue por bueno, y con el activo un Gmail inalcanzable lo marcaria como fallido
     mail:
       enabled: false
 

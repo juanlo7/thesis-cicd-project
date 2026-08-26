@@ -4,9 +4,6 @@ Característica: Contrato de seguridad de la API
   quiero que la API distinga no haber iniciado sesión de no tener permiso
   para que el cliente sepa si debe pedir credenciales o mostrar un aviso.
 
-  # Esta característica es la que la versión anterior de estos escenarios no podía comprobar:
-  # entrando por el puerto de entrada del dominio no hay token, ni filtro, ni código de estado.
-
   Esquema del escenario: Sin una sesión válida la API responde 401
     Dado <situacion>
     Cuando consulta el listado de tableros

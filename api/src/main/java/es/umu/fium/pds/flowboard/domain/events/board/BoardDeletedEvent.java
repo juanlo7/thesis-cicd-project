@@ -4,7 +4,6 @@ import es.umu.fium.pds.flowboard.domain.events.DomainEvent;
 import es.umu.fium.pds.flowboard.domain.model.board.BoardId;
 import es.umu.fium.pds.flowboard.domain.model.user.UserId;
 
-//TODO -> POSIBLEMENTE SE TENGA QUE ELIMINAR EN EL CASO DE QUE NO SE CONTEMPLE ESTE TIPO DE EVENTO
 public class BoardDeletedEvent extends DomainEvent {
 
     private final BoardId boardId;

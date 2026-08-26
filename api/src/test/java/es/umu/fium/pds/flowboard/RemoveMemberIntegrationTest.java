@@ -23,13 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Alta y baja de miembros contra la base de datos real.
- *
- * <p>La version anterior <strong>puenteaba el caso de uso</strong>: llamaba a {@code
- * board.addMember} y guardaba con el repositorio "para evitar el envio de correo", con lo que
- * probaba el repositorio y no el flujo. Con el buzon en proceso ese rodeo ya no hace falta: ahora
- * pasa por {@link BoardService}, que es lo que de verdad se quiere verificar: que la pertenencia
- * sobrevive al viaje de ida y vuelta por JPA.
+ * Alta y baja de miembros contra la base de datos real, pasando por {@link BoardService} y no por
+ * el repositorio: lo que se quiere verificar es que la pertenencia sobrevive al viaje de ida y
+ * vuelta por JPA sin saltarse el caso de uso.
  */
 class RemoveMemberIntegrationTest extends AbstractIntegrationTest {
 

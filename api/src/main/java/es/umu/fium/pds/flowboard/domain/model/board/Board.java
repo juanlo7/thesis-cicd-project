@@ -22,7 +22,7 @@ import java.util.Objects;
 //Invariantes:
 // - Un tablero LOCKED no permite añadir listas ni tarjetas.
 // - Un tablero LOCKED sí permite mover tarjetas entre sus listas.
-// - Una tarjeta solo puede moverse entre listas de ESTE tablero.
+// - Una tarjeta solo puede moverse entre listas de este mismo tablero.
 // - La lista de completadas siempre existe y no puede eliminarse.
 // - El dueño siempre tiene rol OWNER y no puede ser eliminado ni degradado.
 // - Un usuario no puede ser miembro del mismo tablero dos veces.

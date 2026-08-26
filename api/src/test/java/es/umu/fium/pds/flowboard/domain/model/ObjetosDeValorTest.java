@@ -24,14 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pruebas de los objetos de valor del dominio.
- *
- * Un objeto de valor que acepta datos invalidos deja de ser una garantia y pasa a ser un envoltorio:
- * si {@code Email} admite cualquier cadena, el resto del dominio ya no puede dar por hecho que un
- * correo es un correo. Por eso lo que mas se prueba aqui es lo que deben rechazar.
- *
- * Los casos invalidos van parametrizados: son variaciones del mismo caso, y escribir un metodo por
- * cada una solo repetiria el cuerpo cambiando la cadena.
+ * Pruebas de los objetos de valor del dominio. Lo que mas se prueba es lo que deben rechazar: si
+ * {@code Email} admitiera cualquier cadena, el resto del dominio no podria dar por hecho que un
+ * correo es un correo. Los casos invalidos van parametrizados por ser variaciones del mismo caso.
  */
 class ObjetosDeValorTest {
 

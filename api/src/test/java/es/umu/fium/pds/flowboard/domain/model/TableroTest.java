@@ -34,16 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pruebas del agregado, sin Spring y sin dobles de prueba.
- *
- * El dominio de FlowBoard no depende de ningun framework --lo vigila una regla de arquitectura-- de
- * modo que sus reglas se pueden comprobar sobre objetos planos, en milisegundos y sin Docker. Hasta
- * ahora se comprobaban de rebote, desde el servicio de aplicacion y desde escenarios que necesitan
- * una base de datos real: dos capas de por medio para verificar una regla que vive aqui.
- *
- * Las clases anidadas siguen el ciclo de vida del tablero, y dentro de cada una se separa el camino
- * correcto de los caminos de error. El peso cae del lado del error a proposito: una prueba solo
- * demuestra algo si es capaz de fallar cuando el codigo se comporta mal.
+ * Pruebas del agregado, sin Spring y sin dobles: el dominio no depende de ningun framework, asi que
+ * sus reglas se comprueban sobre objetos planos. Las clases anidadas siguen el ciclo de vida del
+ * tablero, y dentro de cada una se separa el camino correcto de los caminos de error.
  */
 @TestClassOrder(ClassOrderer.OrderAnnotation.class)
 class TableroTest {

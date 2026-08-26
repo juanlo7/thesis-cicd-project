@@ -48,7 +48,7 @@ public class GlobalHistoryEntry {
         this.occurredAt = occurredAt;
     }
 
-    //GETTERS
+    //Getters
     public String        getEntryId()     { return entryId; }
     public String        getEventType()   { return eventType; }
     public BoardId       getBoardId()     { return boardId; }

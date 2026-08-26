@@ -1,28 +1,3 @@
-// =====================================================================================
-// Reversion de un entorno a una version anterior (§3.5).
-//
-// POR QUE ES UN JOB APARTE Y NO UNA ETAPA DEL PIPELINE
-//
-// Revertir no es una fase del flujo normal, sino una decision de operacion: se toma cuando
-// una version ya desplegada resulta estar mal, y para entonces no hay ningun commit nuevo
-// que empujar ni ninguna rama que construir. Una etapa del pipeline necesitaria un build, y
-// un build necesita un cambio; exigir un commit para poder revertir es exactamente lo
-// contrario de lo que hace falta cuando algo esta roto en produccion.
-//
-// QUE HACE POSIBLE REVERTIR
-//
-// Que la imagen anterior siga en el registro, etiquetada con su commit (§1.4). Revertir es
-// volver a desplegar esa etiqueta; no se reconstruye nada ni se toca el codigo. Como el
-// artefacto es inmutable, la version a la que se vuelve es bit a bit la que estaba
-// funcionando antes.
-//
-// La base de datos NO se revierte, y conviene decirlo: las migraciones de Flyway ya
-// aplicadas siguen aplicadas. Volver a una imagen anterior funciona mientras su modelo siga
-// siendo compatible con el esquema actual, que es el caso de una migracion aditiva. Una
-// migracion destructiva rompe esa propiedad, y por eso §3.4 obliga a anadir ficheros de
-// migracion en lugar de editar los ya aplicados.
-// =====================================================================================
-
 pipeline {
     agent { label 'docker' }
 
@@ -42,8 +17,6 @@ pipeline {
 
     options {
         timestamps()
-        // Mas corto que el del pipeline principal: aqui no se construye ni se prueba nada, solo
-        // se levanta un contenedor y se espera a que responda.
         timeout(time: 10, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '30'))
         skipDefaultCheckout(true)
@@ -53,9 +26,8 @@ pipeline {
 
         stage('Preparar') {
             steps {
-                // Hace falta el repositorio por los ficheros de Compose y por el propio script
-                // de despliegue. Se toma de `development`, que es la rama de integracion: la
-                // definicion de los entornos no depende de la version desplegada.
+                //Los ficheros de Compose y el script de despliegue se toman de development: la
+                //definicion de los entornos no depende de la version desplegada
                 checkout scm
                 script {
                     if (!params.ETIQUETA?.trim()) {
@@ -66,10 +38,6 @@ pipeline {
             }
         }
 
-        // El mismo script que usa la etapa de despliegue del pipeline. Comprueba que la imagen
-        // existe en el registro --si la etiqueta esta mal escrita, el fallo se produce ahi y
-        // no despues de haber parado el contenedor bueno--, despliega y espera a que
-        // /actuator/health responda UP.
         stage('Desplegar la version anterior') {
             steps {
                 withCredentials([file(credentialsId: "entorno-${params.ENTORNO}", variable: 'ENV_FILE')]) {
@@ -86,9 +54,6 @@ pipeline {
     post {
         success {
             echo "El entorno ${params.ENTORNO} corre ahora la version ${params.ETIQUETA}."
-            // Aviso deliberado: el entorno ya no coincide con su rama, y el proximo build de
-            // esa rama volveria a desplegar la version mala. Revertir compra tiempo para
-            // arreglar el codigo; no arregla el codigo.
             echo "AVISO: la rama ${params.ENTORNO} sigue apuntando a la version defectuosa. " +
                  "Corrige el codigo e integra; si no, la proxima ejecucion del pipeline la " +
                  "volvera a desplegar."

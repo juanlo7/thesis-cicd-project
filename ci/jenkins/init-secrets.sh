@@ -2,14 +2,9 @@
 #
 # Prepara los secretos del servidor de integración continua.
 #
-# Existe como script versionado y no como una lista de pasos en la documentación porque uno de
-# esos pasos —generar el par de claves del agente y repartirlo entre dos sitios distintos— es
-# exactamente el tipo de operación manual que acaba haciéndose mal. Con esto, levantar Jenkins
-# desde cero en otra máquina es reproducible, que es lo que exige §1.1.
-#
-# No genera ni inventa credenciales ajenas: el token de GitHub y el de SonarQube hay que
-# pegarlos. El script se limita a crear los ficheros con los permisos correctos y a avisar de
-# lo que falta.
+# No inventa credenciales ajenas: el token de GitHub y el de SonarQube hay que pegarlos. El script
+# crea los ficheros con los permisos correctos, genera el par de claves del agente y avisa de lo
+# que falta.
 #
 #   ./ci/jenkins/init-secrets.sh
 #
@@ -31,8 +26,8 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 
 # --- GID del grupo docker del anfitrión ---------------------------------------------------
-# Se comprueba siempre, no solo al crear el fichero: es el error más silencioso de todo el
-# montaje. El socket pertenece al grupo por NÚMERO, no por nombre.
+# Se comprueba siempre y no solo al crear el fichero: el socket pertenece al grupo por número y
+# no por nombre, y es el error más silencioso del montaje.
 HOST_DOCKER_GID="$(getent group docker | cut -d: -f3 || true)"
 if [[ -n "$HOST_DOCKER_GID" ]]; then
   if grep -q '^DOCKER_GID=' "$ENV_FILE"; then
@@ -65,17 +60,10 @@ else
 fi
 
 # --- Configuracion de los tres entornos de despliegue ----------------------------------------
-# El pipeline despliega con `docker compose --env-file`, y ese fichero lleva la contrasena de
-# la base de datos y la clave de firma de los JWT de cada entorno. Llega a Jenkins como una
-# credencial de tipo FICHERO, no como texto: asi `withCredentials` lo escribe en una ruta
-# temporal, lo enmascara en la traza y lo borra al terminar la etapa.
-#
-# JCasC declara esas credenciales con `secretBytes`, que espera base64. De ahi este paso: se
-# codifica cada fichero de entorno y el resultado se entrega como un secreto mas.
-#
-# Consecuencia que conviene tener presente: si se edita un fichero de entorno, hay que volver
-# a ejecutar este script Y recrear el controlador. El contenido viaja en el secreto, no por
-# referencia.
+# El pipeline despliega con `docker compose --env-file`, y ese fichero llega a Jenkins como una
+# credencial de tipo fichero. JCasC las declara con `secretBytes`, que espera base64, de ahi este
+# paso. Si se edita un fichero de entorno hay que reejecutar este script y recrear el controlador:
+# el contenido viaja en el secreto, no por referencia.
 ENTORNOS_DIR="$(cd "$JENKINS_DIR/../environments" && pwd)"
 CAMBIO_ALGUNO=0
 for entorno in development staging production; do
@@ -87,12 +75,9 @@ for entorno in development staging production; do
     if [[ "$nuevo" != "$anterior" ]]; then
       printf '%s' "$nuevo" > "$destino"
       chmod 600 "$destino"
-      # Se avisa de que HABIA deriva, no solo de que se ha escrito. La diferencia importa: el
-      # fichero de entorno se edita en el disco y el secreto es una copia, asi que entre editar
-      # y reejecutar esto Jenkins sigue desplegando con la configuracion vieja. Es un fallo que
-      # ya ocurrio --preproduccion se desplego sin su buzon de correo porque el secreto no se
-      # habia regenerado-- y que el pipeline NO puede detectar: los ficheros de entorno estan
-      # en .gitignore, no llegan al agente, y no hay nada con lo que comparar.
+      # Se avisa de que habia deriva y no solo de que se ha escrito: entre editar el fichero y
+      # reejecutar esto, Jenkins sigue desplegando con la configuracion vieja. El pipeline no
+      # puede detectarlo, porque los ficheros de entorno no llegan al agente.
       echo "  ACTUALIZADO  $entorno.env habia cambiado desde la ultima vez."
       CAMBIO_ALGUNO=1
     fi

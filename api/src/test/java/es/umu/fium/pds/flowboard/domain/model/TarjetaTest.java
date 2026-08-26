@@ -31,8 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Pruebas de las tarjetas y de sus dos variantes.
  *
- * FlowBoard distingue dos tipos --{@link CardTask} con subtareas y {@link CardChecklist} con items
- * de comprobacion-- y el agregado los diferencia en tiempo de ejecucion. Confundirlos es un error
+ * FlowBoard distingue dos tipos, {@link CardTask} con subtareas y {@link CardChecklist} con items
+ * de comprobacion, y el agregado los diferencia en tiempo de ejecucion. Confundirlos es un error
  * que ninguna comprobacion estatica atrapa, asi que se prueban los dos sentidos: la operacion
  * correcta sobre el tipo correcto, y la operacion sobre el tipo equivocado.
  */

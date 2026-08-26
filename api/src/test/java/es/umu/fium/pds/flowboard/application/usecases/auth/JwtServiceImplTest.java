@@ -17,16 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pruebas de la firma y la validacion real de los tokens.
- *
- * Esta clase no tenia ninguna prueba, y no por casualidad: recibia su configuracion con
- * {@code @Value} sobre campos, de modo que solo podia existir dentro de un contenedor de Spring.
- * En todas las demas pruebas se mockeaba, con lo que <strong>la firma, la caducidad y la validacion
- * reales no se ejercitaban en ningun sitio</strong>: se daba por hecho que funcionaban.
- *
- * Pasada la configuracion al constructor, se instancia con tres valores y se puede comprobar lo que
- * de verdad importa de un mecanismo de autenticacion: que un token ajeno no cuela, que uno caducado
- * no cuela, y que uno manipulado tampoco.
+ * Pruebas de la firma y la validacion reales de los tokens. Con la configuracion en el constructor
+ * la clase se instancia con tres valores, sin contenedor de Spring, y se puede comprobar lo que
+ * importa de un mecanismo de autenticacion: que no cuela un token ajeno, ni uno caducado, ni uno
+ * manipulado.
  */
 @DisplayName("Emision y validacion de tokens")
 class JwtServiceImplTest {
@@ -140,10 +134,7 @@ class JwtServiceImplTest {
     @DisplayName("La configuracion entra por el constructor")
     class LaConfiguracion {
 
-        /**
-         * Que esta prueba pueda existir es el resultado del cambio: antes la clase no era
-         * instanciable fuera de un contenedor de Spring.
-         */
+        /** La caducidad se lee del propio token, sin volver a firmarlo. */
         @Test
         void dos_servicios_con_claves_distintas_no_se_reconocen_los_tokens() {
             JwtServiceImpl uno = new JwtServiceImpl(CLAVE, UN_DIA, SIETE_DIAS);

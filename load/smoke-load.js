@@ -3,23 +3,7 @@ import { check, sleep } from 'k6';
 import { direccionUnica, esperarCodigoDeAcceso } from './apoyo/correo.js';
 
 /**
- * Prueba de carga de referencia.
- *
- * Se ejecuta sobre el entorno de preproduccion, por las mismas razones que las pruebas de
- * sistema, y como verificacion PROGRAMADA mas que en cada integracion: su coste en tiempo y
- * recursos no lo justifica.
- *
- * QUE MIDE, Y POR QUE CAMBIO
- *
- * La primera version solo pedia /actuator/health y la pagina de inicio. Eso mide el servidor web,
- * no la aplicacion: ninguna de las dos peticiones consulta datos. El diseno justifica estas
- * pruebas con un caso muy concreto --"una consulta mal optimizada puede no alterar el
- * comportamiento funcional y multiplicar los tiempos de respuesta"--, y un escenario que no toca
- * la base de datos no puede detectar eso.
- *
- * Ahora el recorrido se autentica y ejercita los endpoints de tableros, que es donde el tiempo se
- * va en consultas. El health check se conserva porque es barato y sirve de referencia: si sube a
- * la vez que el resto, el problema es de la maquina y no de una consulta.
+ * Recorrido de lectura autenticado sobre preproduccion. Ver load/README.md.
  *
  *   BASE_URL=http://localhost:8082 MAILPIT_URL=http://localhost:8025 k6 run load/smoke-load.js
  */

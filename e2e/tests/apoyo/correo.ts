@@ -5,8 +5,8 @@ import { APIRequestContext, expect, request } from '@playwright/test';
  *
  * El registro de FlowBoard es en dos pasos: la aplicacion manda un codigo por correo y sin ese
  * codigo no hay sesion. El entorno lleva un contenedor de Mailpit que recoge todo lo que la
- * aplicacion envia y lo expone por HTTP, de modo que estas pruebas obtienen el codigo **por la
- * red**, igual que obtienen cualquier otra cosa. Siguen siendo un cliente de red puro: no saben
+ * aplicacion envia y lo expone por HTTP, de modo que estas pruebas obtienen el codigo por la
+ * red, igual que obtienen cualquier otra cosa. Siguen siendo un cliente de red puro: no saben
  * como esta desplegado el entorno ni tienen acceso a su base de datos.
  *
  * La direccion del buzon se pasa en MAILPIT_URL; por defecto, la publicada en el anfitrion.
