@@ -14,12 +14,10 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Pasos de alta de usuario.
- *
- * Completan el ciclo real de registro: alta, lectura del codigo en el buzon y validacion. No hay
- * atajos --ni tokens fabricados a mano, ni usuarios insertados en la base de datos-- porque ese
- * ciclo es en si mismo una de las cosas que hay que verificar, y porque un escenario que se salta
- * la autenticacion deja sin ejercitar el filtro JWT y la cadena de seguridad.
+ * Pasos de alta de usuario. Completan el ciclo real de registro: alta, lectura del codigo en el
+ * buzon y validacion. Sin atajos, ni tokens fabricados a mano ni usuarios insertados en la base de
+ * datos, porque un escenario que se salta la autenticacion deja sin ejercitar el filtro JWT y la
+ * cadena de seguridad.
  */
 public class AutenticacionSteps {
 

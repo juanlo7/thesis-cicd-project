@@ -4,9 +4,8 @@ import { esperarCodigoDeAcceso } from './correo';
 /**
  * Alta de un usuario nuevo, recorriendo el registro completo por la interfaz.
  *
- * Se hace por la interfaz y no llamando a la API porque el registro en dos pasos --formulario,
- * correo, validacion-- es justo uno de los recorridos que estas pruebas tienen que cubrir. Que
- * ademas deje la sesion iniciada es un efecto util, no el objetivo.
+ * Se hace por la interfaz y no llamando a la API porque el registro en dos pasos, con formulario,
+ * correo y validacion, es justo uno de los recorridos que estas pruebas tienen que cubrir.
  */
 export interface UsuarioDePrueba {
   nombre: string;
@@ -64,7 +63,7 @@ export async function registrarYEntrar(page: Page): Promise<UsuarioDePrueba> {
  *
  * Lo usan las comprobaciones que atacan la API directamente. No es una puerta trasera: es el
  * mismo token que el navegador esta usando, leido de donde la aplicacion lo guarda, y sirve
- * para comprobar que el backend defiende una regla **aunque** la interfaz ya la respete. Una
+ * para comprobar que el backend defiende una regla aunque la interfaz ya la respete. Una
  * interfaz que deshabilita un boton no demuestra que el servidor rechace la peticion.
  */
 export async function tokenDeLaSesion(page: Page): Promise<string> {

@@ -8,13 +8,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.UUID;
 
 /**
- * Pasos del contrato de seguridad de la API.
- *
- * Es la parte que la version anterior de estos escenarios no podia comprobar: entrando por el
- * puerto de entrada del dominio no existe ni token, ni filtro, ni codigo de estado. Aqui se
- * ejercita la cadena completa, que es donde vive la diferencia entre "no has iniciado sesion"
- * (401) y "no tienes permiso" (403) --distincion de la que depende el frontend para saber si debe
- * mandar al usuario a la pantalla de acceso o mostrarle un aviso--.
+ * Pasos del contrato de seguridad de la API. Entrando por el puerto de entrada del dominio no
+ * existe ni token ni codigo de estado, asi que estos escenarios atraviesan la cadena completa: es
+ * donde vive la diferencia entre "no has iniciado sesion" (401) y "no tienes permiso" (403), de la
+ * que depende el frontend para saber si mandar al usuario a la pantalla de acceso.
  */
 public class SeguridadSteps {
 

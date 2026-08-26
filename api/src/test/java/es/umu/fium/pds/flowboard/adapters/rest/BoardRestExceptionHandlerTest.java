@@ -71,9 +71,8 @@ class BoardRestExceptionHandlerTest {
                 .andExpect(jsonPath("$.error").value("Internal Server Error"));
     }
     /*
-     * Los tres casos siguientes cubren la correccion del 500 de POST /members/invite. Antes,
-     * un correo mal formado, un usuario inexistente y un fallo del servidor SMTP acababan los
-     * tres en el manejador generico y se presentaban como error interno.
+     * Los tres casos de POST /members/invite que antes acababan en el manejador generico y se
+     * presentaban como error interno: correo mal formado, usuario inexistente y fallo del SMTP.
      */
 
     @Test

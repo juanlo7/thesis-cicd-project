@@ -28,9 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Pruebas de {@link CardList}, la entidad interna que guarda las tarjetas y su capacidad.
  *
- * No registra eventos: de eso se encarga el agregado. Lo que si le pertenece --y es lo que se
- * comprueba aqui-- son sus limites: una capacidad valida, una lista que se niega a admitir mas de
- * lo que cabe, y la lista de completadas, que nace marcada de otra manera.
+ * No registra eventos, de eso se encarga el agregado. Lo que si le pertenece son sus limites, y es
+ * lo que se comprueba aqui: una capacidad valida, una lista que se niega a admitir mas de lo que
+ * cabe, y la lista de completadas, que nace marcada de otra manera.
  */
 @TestClassOrder(ClassOrderer.OrderAnnotation.class)
 class ListaDeTarjetasTest {

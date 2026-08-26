@@ -40,13 +40,8 @@ public class BoardRestExceptionHandler {
     }
 
     /**
-     * Tablero bloqueado. 423 y no 400, que es lo que devolvia antes.
-     *
-     * La peticion no es incorrecta: esta bien formada, el cliente tiene permiso y el recurso existe.
-     * Lo que ocurre es que el recurso esta en un estado que no admite esa operacion, y para eso
-     * existe 423 Locked. Devolver 400 lo confundia con un error del cliente y obligaba a leer el
-     * mensaje para distinguir "te has equivocado al pedirlo" de "el tablero esta bloqueado", que son
-     * cosas distintas y llevan a acciones distintas.
+     * Tablero bloqueado: 423 y no 400. La peticion esta bien formada, el cliente tiene permiso y el
+     * recurso existe; lo que no admite la operacion es el estado del recurso.
      */
     @ExceptionHandler(BoardLockedException.class)
     public ResponseEntity<ApiErrorResponseDTO> handleLocked(RuntimeException ex, HttpServletRequest req) {
@@ -113,20 +108,10 @@ public class BoardRestExceptionHandler {
     }
 
     /**
-     * Ruta inexistente que no puede caer en el fallback de la SPA.
-     *
-     * <p>SpaWebConfig devuelve index.html para cualquier ruta que no exista, salvo bajo los
-     * prefijos excluidos ({@code api/}, {@code actuator}, {@code v3/api-docs},
-     * {@code swagger-ui}, {@code webjars/}), donde devuelve {@code null} a proposito para que una
-     * ruta de API inexistente no responda 200 con la SPA. Ese {@code null} se traduce en una
-     * {@code NoResourceFoundException} que, sin este manejador, caia en el generico de
-     * {@code Exception} y salia como <strong>500</strong>.
-     *
-     * <p>El efecto solo era visible en los prefijos publicos y sin controlador propio
-     * ({@code /webjars/**}, {@code /swagger-ui/**}, {@code /v3/api-docs}); bajo {@code /api/} y
-     * {@code /actuator} las reglas de autorizacion responden 401 antes de llegar aqui. Lo destapo
-     * el entorno de produccion, que desactiva SpringDoc por configuracion: al dejar de existir el
-     * controlador, {@code /v3/api-docs} pasaba a devolver un 500 en lugar de un 404 limpio.
+     * Ruta inexistente que no puede caer en el fallback de la SPA. Bajo los prefijos excluidos
+     * SpaWebConfig devuelve {@code null} para que una ruta de API inexistente no responda 200 con
+     * la SPA, y ese {@code null} llega aqui como {@code NoResourceFoundException}: sin este
+     * manejador saldria como 500.
      */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiErrorResponseDTO> handleNoResource(NoResourceFoundException ex, HttpServletRequest req) {

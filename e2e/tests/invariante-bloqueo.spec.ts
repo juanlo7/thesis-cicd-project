@@ -5,16 +5,15 @@ import { registrarYEntrar, tokenDeLaSesion } from './apoyo/sesion';
  * Un tablero bloqueado no admite listas nuevas.
  *
  * La regla vive en el agregado `Board` y ya la cubre un escenario de comportamiento. Lo que se
- * comprueba aqui es distinto: que **el sistema desplegado** la respeta, en sus dos capas y por
+ * comprueba aqui es distinto: que el sistema desplegado la respeta, en sus dos capas y por
  * separado.
  *
  *   - La interfaz deshabilita el boton, que es buena experiencia de uso.
- *   - El servidor **rechaza la peticion**, que es lo unico que de verdad protege el dominio.
+ *   - El servidor rechaza la peticion, que es lo unico que de verdad protege el dominio.
  *
- * Son cosas independientes y conviene no confundirlas: una interfaz que esconde un boton no
- * demuestra nada sobre el backend, y un cliente cualquiera --curl, sin ir mas lejos-- no pasa
- * por esa interfaz. De ahi que la segunda mitad de la prueba ataque la API directamente, con el
- * mismo token que el navegador esta usando.
+ * Son cosas independientes: una interfaz que esconde un boton no demuestra nada sobre el backend,
+ * y un cliente cualquiera, curl por ejemplo, no pasa por esa interfaz. De ahi que la segunda mitad
+ * de la prueba ataque la API directamente, con el mismo token que usa el navegador.
  */
 test.describe('invariante del tablero bloqueado', () => {
   test.setTimeout(90_000);

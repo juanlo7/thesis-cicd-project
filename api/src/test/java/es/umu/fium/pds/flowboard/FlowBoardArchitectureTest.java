@@ -32,22 +32,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Pruebas de arquitectura.
- *
- * <p>Verifican de forma automatica que el codigo respeta las reglas estructurales del proyecto,
- * algo que de otro modo dependeria de revisiones manuales. Cubren tres familias: las dependencias
- * entre capas, que son el fundamento de la arquitectura hexagonal; las convenciones de
- * nomenclatura, que mantienen la coherencia del codigo; y ciertas buenas practicas de
- * implementacion.
- *
- * <p>Responden ademas al problema que el propio Cockburn anticipo al formular el patron: crear una
- * capa con la promesa de mantener fuera la logica de negocio no sirve de nada si no existe ningun
- * mecanismo que detecte cuando esa promesa deja de cumplirse.
+ * Comprueba que el codigo respeta las reglas estructurales del proyecto: dependencias entre capas,
+ * convenciones de nomenclatura y algunas practicas de implementacion.
  */
-// Solo codigo de produccion: las reglas describen la estructura de la aplicacion, y las clases
-// de prueba siguen convenciones propias (dobles, controladores de mentira, sufijo Test). La
-// version anterior intentaba excluirlas con resideOutsideOfPackage("..test.."), que no excluia
-// nada porque no existe ningun paquete llamado `test`.
+//Solo codigo de produccion: las clases de prueba siguen convenciones propias
 @AnalyzeClasses(
         packages = "es.umu.fium.pds.flowboard",
         importOptions = ImportOption.DoNotIncludeTests.class)
@@ -78,13 +66,9 @@ class FlowBoardArchitectureTest {
             .whereLayer("Adapters").mayOnlyBeAccessedByLayers("Config", "Main");
 
     /**
-     * El dominio debe permanecer libre de tecnologia: es lo que permite verificarlo con pruebas
-     * unitarias sin levantar infraestructura, y lo que evita que quede atado a un framework.
-     *
-     * <p>Excepcion consciente: {@code org.springframework.data.domain} (Page y Pageable) aparece en
-     * los puertos {@code HistoryService} y {@code GlobalHistoryRepository}. Corregirlo obligaria a
-     * definir un tipo de paginacion propio del dominio y a modificar dos puertos, lo que queda
-     * fuera del alcance actual. Queda documentado aqui como deuda conocida en lugar de silenciado.
+     * El dominio debe permanecer libre de tecnologia, que es lo que permite probarlo sin levantar
+     * infraestructura. Con una excepcion conocida: {@code org.springframework.data.domain} aparece
+     * en los puertos {@code HistoryService} y {@code GlobalHistoryRepository}.
      */
     @ArchTest
     static final ArchRule domain_is_free_of_framework_dependencies = noClasses()
@@ -186,18 +170,9 @@ class FlowBoardArchitectureTest {
             .because("un ciclo entre paquetes impide razonar sobre las dependencias y probar por partes");
 
     /**
-     * Las dependencias entran por el constructor, no por reflexion sobre campos. Un constructor
-     * hace explicito de que depende la clase, permite declararlas {@code final} y --lo que importa
-     * aqui-- permite construirla en una prueba sin levantar ningun contenedor. Cubre {@code
-     * @Autowired}, {@code @Inject}, {@code @Resource} y tambien {@code @Value} sobre campos.
-     *
-     * <p>Que cubra {@code @Value} llego despues, y no es un detalle. La primera version de esta
-     * regla se acoto para excluirlo, razonando que un valor de configuracion no es un colaborador
-     * sino un dato del entorno. El razonamiento se sostiene, pero pasaba por alto la consecuencia
-     * practica: con la configuracion inyectada en campos, {@code JwtServiceImpl} solo podia existir
-     * dentro de un contenedor, y por eso no tenia ninguna prueba --se mockeaba siempre, de modo que
-     * la firma y la caducidad reales del token no se ejercitaban nunca--. Pasada la configuracion al
-     * constructor, la regla completa se cumple sola y la clase se puede probar.
+     * Las dependencias entran por el constructor y no por reflexion sobre campos, que es lo que
+     * permite construir la clase en una prueba sin levantar un contenedor. Cubre {@code @Autowired},
+     * {@code @Inject}, {@code @Resource} y {@code @Value}.
      */
     @ArchTest
     static final ArchRule no_field_injection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION
@@ -205,17 +180,10 @@ class FlowBoardArchitectureTest {
                     + "instanciar la clase en una prueba sin contenedor");
 
     /**
-     * Cualquier cuerpo de peticion que entra por la API tiene que estar validado.
-     *
-     * ArchUnit no trae una regla para esto, asi que se escribe la condicion: para cada metodo
-     * publico de un controlador, si alguno de sus parametros lleva {@code @RequestBody}, ese
-     * parametro debe llevar {@code @Valid} o {@code @Validated}, o bien la clase entera debe estar
-     * anotada con {@code @Validated}.
-     *
-     * <p>Merece la pena decir que esta regla <strong>fallo al escribirse</strong>: BoardEndpoint
-     * llevaba {@code @Validated} a nivel de clase, pero AuthEndpoint no llevaba nada, de modo que
-     * los tres cuerpos de peticion de registro, validacion e inicio de sesion entraban sin pasar
-     * por ninguna comprobacion. Se corrigio el codigo, no la regla.
+     * Cualquier cuerpo de peticion que entra por la API tiene que estar validado. ArchUnit no trae
+     * una regla para esto, asi que se escribe la condicion: si un metodo publico de un controlador
+     * recibe un {@code @RequestBody}, ese parametro debe llevar {@code @Valid} o {@code @Validated},
+     * o la clase entera debe estar anotada con {@code @Validated}.
      */
     private static final ArchCondition<JavaMethod> VALIDA_SU_CUERPO_DE_PETICION =
             new ArchCondition<>("validar los parametros anotados con @RequestBody") {
@@ -252,14 +220,9 @@ class FlowBoardArchitectureTest {
     private static final String ADAPTADORES = "es.umu.fium.pds.flowboard.adapters";
 
     /**
-     * Imprime el acoplamiento de cada capa en la traza de la construccion.
-     *
-     * No falla nunca a proposito: no hay un valor "correcto" universal para estas metricas, y poner
-     * un umbral inventado seria justo lo que este proyecto evita en el resto. Lo que aporta es
-     * poder observar la evolucion, y una lectura concreta: en una arquitectura hexagonal el dominio
-     * debe salir <strong>estable</strong> --inestabilidad cercana a 0, porque muchos dependen de el
-     * y el no depende de nadie-- y los adaptadores, <strong>inestables</strong>. Si algun dia se
-     * invierte, la arquitectura se ha dado la vuelta aunque las reglas de capas sigan en verde.
+     * Imprime el acoplamiento de cada capa en la traza de la construccion. No hay un valor correcto
+     * universal para estas metricas, asi que lo unico que se exige es la lectura que si significa
+     * algo en una arquitectura hexagonal: el dominio estable y los adaptadores inestables.
      */
     @ArchTest
     static void metricas_de_acoplamiento_por_capa(JavaClasses clases) {
@@ -291,19 +254,16 @@ class FlowBoardArchitectureTest {
 
         LOG.info(tabla.toString());
 
-        // Lo unico que se exige: que el dominio sea mas estable que los adaptadores. Es la forma
-        // numerica de decir que las dependencias apuntan hacia dentro.
+        //La forma numerica de decir que las dependencias apuntan hacia dentro
         assertTrue(metricas.getInstability(DOMINIO) <= metricas.getInstability(ADAPTADORES),
                 "El dominio deberia ser mas estable que los adaptadores; si no lo es, las "
                         + "dependencias han dejado de apuntar hacia dentro");
     }
 
     /**
-     * Vigila el tamano de las clases. El umbral esta puesto <strong>en el valor medido</strong> y no
-     * en uno de manual, y eso merece explicacion: Board tiene 48 metodos publicos y BoardServiceImpl
-     * 40, muy por encima de las 20 que suele recomendarse. Bajar el umbral haria fallar la
-     * construccion desde el primer dia sin decir nada sobre si algo ha empeorado, que es lo unico
-     * que un reten puede vigilar. Queda como deuda conocida y medida: lo que impide es que crezca.
+     * Vigila el tamano de las clases. El umbral esta en el valor medido y no en uno de manual:
+     * Board tiene 48 metodos publicos y BoardServiceImpl 40, asi que un umbral mas bajo fallaria
+     * desde el primer dia sin decir nada sobre si algo ha empeorado. Lo que impide es que crezca.
      */
     @ArchTest
     static void ninguna_clase_deberia_crecer_por_encima_de_lo_medido(JavaClasses clases) {

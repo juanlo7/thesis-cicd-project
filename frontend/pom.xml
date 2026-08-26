@@ -16,17 +16,14 @@
 
     <properties>
         <!--
-            La version de Node se fija aqui de forma explicita y NO se hereda del entorno: el
-            plugin la descarga, de modo que el build es reproducible en cualquier maquina y en
-            el pipeline sin depender de la instalacion local del desarrollador.
+            La version de Node se fija aqui y no se hereda del entorno: el plugin la descarga, asi
+            que el build no depende de la instalacion local de cada maquina.
         -->
         <node.version>v22.14.0</node.version>
         <!--
             Permite saltarse la instalacion de Node y el build de Vite:
                 mvn -pl api -am test -Dfrontend.skip=true
-            Util para el bucle rapido de pruebas del backend y para la etapa de test del pipeline,
-            que no necesita los estaticos compilados. En `package` NUNCA debe activarse: el
-            artefacto quedaria sin interfaz.
+            En `package` nunca debe activarse: el artefacto quedaria sin interfaz.
         -->
         <frontend.skip>false</frontend.skip>
         <frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>

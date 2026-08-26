@@ -29,22 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Comprueba que cada operacion del agregado registra el evento que le corresponde.
+ * Comprueba que cada operacion del agregado registra el evento que le corresponde: cuales, cuantos
+ * y en que orden.
  *
- * POR QUE ESTA CLASE EXISTE
- *
- * La medicion de mutacion del dominio dejo un patron muy concreto: entre los mutantes que
- * sobrevivian, nueve consistian en <em>borrar la llamada a registerEvent</em> --en el constructor,
- * en addCard, en addTag, en addTagToCard, en removeTag, en renameTag y en recolorTag-- y la bateria
- * seguia en verde. Es decir: las pruebas comprobaban el estado resultante de cada operacion, pero
- * casi nunca que la operacion dejara constancia de si misma.
- *
- * Y el evento no es decoracion. Cada metodo mutador lo registra, el servicio lo publica tras
- * guardar y un oyente lo persiste como entrada de historial: <strong>un evento que no se registra es
- * una entrada de auditoria que no existe</strong>, y el usuario ve un historial incompleto sin que
- * nada falle.
- *
- * Lo que se comprueba no es solo que haya eventos, sino cuales, cuantos y en que orden.
+ * <p>La medicion de mutacion dejo nueve mutantes vivos que consistian en borrar la llamada a
+ * registerEvent. El evento no es decoracion: el servicio lo publica tras guardar y un oyente lo
+ * persiste como entrada de historial, asi que uno que no se registra es una entrada de auditoria
+ * que no existe.
  */
 class EventosDeDominioTest {
 

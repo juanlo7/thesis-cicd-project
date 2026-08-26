@@ -16,16 +16,9 @@ import es.umu.fium.pds.flowboard.domain.model.user.UserId;
 import java.util.UUID;
 
 /**
- * Punto unico de construccion de tableros para las pruebas.
- *
- * Existe porque la misma factoria estaba copiada --con parametros distintos-- en las pruebas del
- * servicio y en las del adaptador REST, y la generacion de correos unicos, en tres sitios mas. Una
- * fixture duplicada es una fixture que diverge, y cuando diverge las pruebas dejan de hablar del
- * mismo objeto sin que nadie lo note.
- *
- * Todos los metodos devuelven el tablero con los eventos ya drenados, salvo los que dicen lo
- * contrario: quien prueba una operacion concreta no quiere encontrarse el BoardCreatedEvent del
- * constructor mezclado con lo suyo.
+ * Punto unico de construccion de tableros para las pruebas. Todos los metodos devuelven el tablero
+ * con los eventos ya drenados salvo los que dicen lo contrario, para que quien prueba una operacion
+ * no se encuentre mezclado el evento del constructor.
  */
 public final class TableroMother {
 
@@ -110,12 +103,8 @@ public final class TableroMother {
     }
 
     /**
-     * Direccion distinta en cada llamada.
-     *
-     * Los entornos de prueba conservan su base de datos entre ejecuciones, asi que una direccion
-     * fija haria fallar la segunda ejecucion con "este email ya esta en uso" y el fallo pareceria
-     * de la prueba cuando seria un residuo de la anterior. Es el mismo criterio de aislamiento por
-     * identidad que siguen las pruebas de sistema.
+     * Direccion distinta en cada llamada: los entornos de prueba conservan su base de datos, y con
+     * una fija la segunda ejecucion fallaria con "este email ya esta en uso".
      */
     public static String correoUnico() {
         return "prueba-" + UUID.randomUUID() + "@flowboard.test";

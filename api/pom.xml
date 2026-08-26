@@ -13,19 +13,6 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<name>FlowBoard</name>
 	<description>FlowBoard</description>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
-	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
-	</scm>
 	<properties>
 		<java.version>25</java.version>
 		<junit.version>6.0.3</junit.version>
@@ -51,11 +38,9 @@
 	</properties>
 	<dependencies>
 		<!--
-			Interfaz web React. El modulo `flow-board-frontend` empaqueta la salida de Vite en
-			META-INF/resources, ruta que Spring Boot sirve por defecto desde el classpath.
-			Declararlo como dependencia cumple dos funciones: mete la SPA dentro del JAR ejecutable
-			(artefacto unico) y fuerza el orden del reactor de Maven por grafo de dependencias, sin
-			depender del orden de <modules> en el POM raiz.
+			Interfaz web. El modulo empaqueta la salida de Vite en META-INF/resources, que Spring
+			Boot sirve desde el classpath, asi que declararlo mete la SPA dentro del JAR y ademas
+			fija el orden del reactor por grafo de dependencias.
 		-->
 		<dependency>
 			<groupId>es.umu.fium.pds</groupId>
@@ -68,10 +53,8 @@
 		</dependency>
 
 		<!--
-			Persistencia: PostgreSQL como motor y Flyway para la evolucion del esquema.
 			`spring-boot-starter-flyway` es imprescindible: Spring Boot 4 movio la autoconfiguracion
-			de Flyway a su propio modulo y, sin el, las migraciones no se ejecutan y no avisan.
-			Las versiones las gestiona el BOM de Spring Boot.
+			de Flyway a su propio modulo y sin el las migraciones no se ejecutan, y no avisan.
 		-->
 		<dependency>
 			<groupId>org.postgresql</groupId>
@@ -99,10 +82,7 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
-		<!--
-			Health check y metricas. El pipeline consulta /actuator/health tras cada despliegue
-			para que un arranque fallido se refleje como fallo visible y no como falso exito.
-		-->
+		<!-- Health check y metricas. El pipeline consulta /actuator/health tras cada despliegue. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
@@ -174,12 +154,9 @@
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
 			<!--
-			Pruebas de integracion expresadas como comportamiento (dado-cuando-entonces), que
-			acercan los escenarios al lenguaje de los requisitos.
-			Nota de compatibilidad: Cucumber 7.22.1 se publica compilado contra JUnit Platform
-			5.12.2 y aqui corre sobre Platform 6.0.3, que es la version que impone el BOM de
-			Spring Boot 4. Se comprobo que el motor carga y ejecuta correctamente; si una
-			actualizacion futura lo rompiese, este es el primer sitio donde mirar.
+			Escenarios de comportamiento. Cucumber 7.22.1 se publica compilado contra JUnit Platform
+			5.12.2 y aqui corre sobre la 6.0.3, que impone el BOM de Spring Boot 4: funciona, pero
+			es el primer sitio donde mirar si una actualizacion rompe la construccion.
 		-->
 		<dependency>
 			<groupId>io.cucumber</groupId>
@@ -205,11 +182,7 @@
 			<scope>test</scope>
 		</dependency>
 
-		<!--
-			Pruebas de integracion contra un PostgreSQL real y efimero. Ademas de acercar los
-			tests al motor de produccion, verifican que las migraciones de Flyway aplican
-			correctamente en cada ejecucion. Versiones gestionadas por el BOM de Spring Boot.
-		-->
+		<!-- PostgreSQL real y efimero para las pruebas de integracion. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-testcontainers</artifactId>
@@ -233,9 +206,8 @@
 		</dependency>
 
 		<!--
-			WebTestClient, con el que los escenarios de comportamiento atacan la API por HTTP.
-			Llega dentro de WebFlux, pero SOLO en ambito de prueba: la aplicacion sigue siendo
-			Spring MVC y no incorpora la pila reactiva.
+			WebTestClient, con el que los escenarios atacan la API por HTTP. Llega dentro de WebFlux
+			pero solo en ambito de prueba: la aplicacion sigue siendo Spring MVC.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -244,10 +216,8 @@
 		</dependency>
 
 		<!--
-			Servidor SMTP en proceso. El registro de FlowBoard manda un codigo por correo y sin ese
-			codigo no hay sesion, de modo que sin un buzon al que hablar los escenarios no pasarian
-			de la pantalla de acceso. application-test.yml ya apuntaba al puerto 3025 desde hace
-			varios incrementos, pero la dependencia no estaba: era un cabo suelto.
+			Servidor SMTP en proceso: el registro manda un codigo por correo y sin el los escenarios
+			no pasarian de la pantalla de acceso.
 		-->
 		<dependency>
 			<groupId>com.icegreen</groupId>
@@ -261,11 +231,9 @@
 				</exclusion>
 			</exclusions>
 			<!--
-				El artefacto `greenmail-junit5` traeria junit:junit (JUnit 4) y, como
-				spring-boot-starter-parent gestiona la propiedad `junit.version` (aqui 6.0.3, para
-				JUnit Jupiter), Maven acabaria buscando un junit:junit:6.0.3 que no existe. Se usa
-				el artefacto base y el servidor se arranca a mano desde un enganche de Cucumber,
-				que es donde debe estar su ciclo de vida.
+				`greenmail-junit5` traeria junit:junit, y como el parent gestiona la propiedad
+				`junit.version` (6.0.3, de Jupiter) Maven buscaria un junit:junit:6.0.3 que no
+				existe. Con el artefacto base, el servidor se arranca a mano.
 			-->
 		</dependency>
 	</dependencies>
@@ -273,14 +241,10 @@
 
 	<profiles>
 		<!--
-			Pruebas de mutacion. Responden a una pregunta que la cobertura no contesta: si las
-			pruebas detectarian de verdad un error, o solo recorren el codigo sin comprobar nada.
-			Se ejecutan bajo demanda porque su coste computacional es alto:
+			Pruebas de mutacion: si las pruebas detectarian de verdad un error, o solo recorren el
+			codigo sin comprobar nada. Bajo demanda, por su coste, y acotadas al dominio.
 
 				./mvnw -pl api -am verify -Pmutation -Dfrontend.skip=true
-
-			Se acotan al dominio, que es donde vive la logica de negocio con complejidad propia
-			y donde las pruebas unitarias aportan su mayor valor.
 		-->
 		<profile>
 			<id>mutation</id>
@@ -305,34 +269,12 @@
 							<timestampedReports>false</timestampedReports>
 
 							<!--
-								Umbrales fijados A PARTIR DE LA MEDICION, no inventados.
-
-								MEDICION ACTUAL, sobre la bateria del dominio: 343 mutantes, 232
-								detectados (68%), 90 sin cobertura y una fuerza de las pruebas del
-								92%. La anterior, antes de que el dominio tuviera pruebas propias,
-								daba 91 detectados (27%), 219 sin cobertura y una fuerza del 73%:
-								la bateria era ESTRECHA (no llegaba a dos tercios del dominio)
-								aunque donde llegaba comprobase razonablemente bien.
-
-								Lo que movio la cifra no fue anadir cobertura sino comprobar lo que
-								ya se ejecutaba: de los 33 mutantes que sobrevivian, nueve
-								consistian en borrar la llamada a registerEvent y nadie se enteraba.
-								Hoy sobreviven 21.
-
-								Referencia historica de la primera ejecucion: 343 mutantes, 91
-								detectados (27%), 219 sin cobertura, fuerza del 73%.
-
-								Se ponen unos puntos por debajo para que no salten por ruido. Lo
-								que vigilan no es que las pruebas sean buenas, sino que no EMPEOREN:
-								codigo nuevo cuyos mutantes nadie mata.
-
-								Las dos metricas dicen cosas distintas y por eso se fijan las dos.
-								El `mutationThreshold` mira todos los mutantes, incluidos los que
-								ninguna prueba alcanza, asi que baja cuando se anade dominio sin
-								probar: vigila la AMPLITUD. El `testStrengthThreshold` mira solo los
-								mutantes cubiertos, asi que baja cuando una prueba recorre codigo
-								sin comprobar su resultado: vigila la PROFUNDIDAD, que es la
-								pregunta que las pruebas de mutacion existen para responder.
+								A partir de la medicion, no inventados: 343 mutantes, 232 detectados
+								(68%) y una fuerza de las pruebas del 92%. Se dejan unos puntos por
+								debajo para que no salten por ruido. Vigilan cosas distintas: el
+								primero la amplitud, que baja al anadir dominio sin probar, y el
+								segundo la profundidad, que baja cuando una prueba recorre codigo
+								sin comprobar su resultado.
 							-->
 							<mutationThreshold>65</mutationThreshold>
 							<testStrengthThreshold>88</testStrengthThreshold>
@@ -359,21 +301,13 @@
 		</profile>
 
 		<!--
-			Interruptor de la primera tanda de pruebas, para la etapa de integracion del
-			pipeline:
+			Interruptor de la primera tanda, para la etapa de integracion del pipeline:
 
 				./mvnw -pl api -am verify -Dskip.unit.tests=true
 
-			Va como perfil y no como un `<skipTests>` en la configuracion de Surefire, que era
-			lo primero que se intento. Un `<skipTests>` escrito en el POM sustituye al parametro
-			que el complemento asocia a la propiedad de usuario `skipTests`, de modo que
-			`-DskipTests` deja de tener efecto: la etapa de construccion ejecutaba las pruebas
-			que creia estar saltandose, y las repetia despues la etapa siguiente. Un perfil no
-			toca ese parametro mientras no se active, asi que `-DskipTests` sigue funcionando
-			como siempre.
-
-			La activacion exige el valor `true` explicito, de forma que `-Dskip.unit.tests=false`
-			signifique lo que aparenta y no active nada.
+			Va como perfil y no como un `<skipTests>` en la configuracion de Surefire: escrito en el
+			POM, ese parametro sustituye al que el complemento asocia a la propiedad de usuario y
+			`-DskipTests` deja de tener efecto.
 		-->
 		<profile>
 			<id>sin-pruebas-unitarias</id>
@@ -404,23 +338,10 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<!--
-				=======================================================================
-				Reparto de las pruebas entre dos ejecutores.
-
-				§1.2 ordena las etapas por coste creciente: primero lo rapido y barato,
-				para fallar cuanto antes. Con toda la bateria bajo Surefire eso no era
-				posible: las pruebas de dominio y las de arquitectura, que tardan
-				segundos y no necesitan nada, corrian mezcladas con las que levantan un
-				PostgreSQL real por Testcontainers. Cualquier error trivial se pagaba
-				esperando a que arrancaran contenedores.
-
-				Surefire se queda con las pruebas unitarias y de arquitectura; Failsafe,
-				con las que necesitan infraestructura. El reparto se hace por nombre de
-				clase, que es el criterio que ya seguia el proyecto.
-
-				El bucle local NO cambia: `mvn verify` y `mvn package` siguen ejecutando
-				las dos tandas, porque Failsafe se engancha a `integration-test`.
-				=======================================================================
+				Reparto de las pruebas en dos tandas, para que el pipeline pueda ejecutar primero la
+				barata: Surefire se queda con las unitarias y las de arquitectura, y Failsafe con
+				las que levantan un PostgreSQL por Testcontainers. El reparto va por nombre de
+				clase. En local no cambia nada: `mvn verify` sigue ejecutando las dos.
 			-->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
@@ -473,13 +394,9 @@
 					<execution>
 						<id>report</id>
 						<!--
-							Ligado a `verify` desde que las pruebas estan repartidas entre Surefire y
-							Failsafe. El agente de JaCoCo escribe en modo adicion sobre el mismo
-							`jacoco.exec`, asi que las dos tandas suman: generar el informe en `test`
-							dejaria fuera toda la cobertura de las pruebas de integracion y SonarQube
-							mostraria una cifra mas baja que la real. La contrapartida es que un
-							`mvn test` suelto ya no produce informe; lo produce `mvn verify`, que es
-							lo que ejecutan tanto ci/analyze.sh como el pipeline.
+							Ligado a `verify` y no a `test`: el agente escribe en modo adicion sobre
+							el mismo `jacoco.exec`, asi que generar el informe antes dejaria fuera la
+							cobertura de las pruebas de integracion.
 						-->
 						<phase>verify</phase>
 						<goals>
