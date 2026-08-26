@@ -26,7 +26,6 @@ frontend/dist/
 docs/
 
 # Cliente JavaFX heredado: fuera del build por defecto
-client/
 
 # IDE y sistema operativo
 .idea/
@@ -44,6 +43,4 @@ compose.yaml
 Dockerfile
 .dockerignore
 run.sh
-run.bat
 README.md
-HELP.md
