@@ -1,0 +1,57 @@
+# Define los tres entornos desplegados. El entorno y el puerto llegan por el entorno del proceso,
+# que es lo que pone `ci/desplegar.sh`; preproduccion anade ademas `compose.staging.yaml`.
+#
+# Como el nombre del proyecto lleva el entorno, cada uno tiene su propia red, sus contenedores y
+# su volumen de datos: no comparten nada.
+#
+# Este fichero no construye la imagen, la consume. Esa es la diferencia con el compose.yaml de la
+# raiz, que es el bucle de trabajo local y si construye desde el codigo fuente.
+#
+#   ci/desplegar.sh development <commit> ci/environments/development.env
+#   curl -fsS http://localhost:8081/actuator/health
+
+name: flowboard-${ENTORNO:?}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:?}
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    # El 5432 no se publica: los tres entornos se lo disputarian y la alcanzan por la red interna
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?} -d ${DB_NAME:?}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    # Etiqueta inmutable ligada al commit: revertir es poner aqui la anterior y volver a levantar
+    image: localhost:5000/flowboard:${IMAGE_TAG:?define IMAGE_TAG en el fichero del entorno}
+    depends_on:
+      db:
+        # Arranca con ddl-auto: validate y Flyway, asi que necesita la base aceptando conexiones
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:?}
+      DB_USER: ${DB_USER:?}
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_AUTH: ${MAIL_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_ENABLED:-true}
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_ENABLED:-true}
+    ports:
+      - "${PUERTO:?}:8080"
+    restart: unless-stopped
+
+volumes:
+  db-data:

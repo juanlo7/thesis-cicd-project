@@ -1,57 +1,22 @@
-// =====================================================================================
-// Pruebas de carga (§2.8), como verificacion programada sobre preproduccion.
-//
-// POR QUE PROGRAMADA. Igual que la mutacion: el diseno lo pide por su coste, y el resultado
-// significa algo distinto que el de una etapa. Una etapa bloquea; esto informa. Ademas hay una
-// razon propia: la carga solo tiene sentido sobre un entorno estable. Ejecutarla en cada
-// integracion mediria sobre todo el ruido de un entorno que acaba de recrearse.
-//
-// QUE MIDE, Y QUE NO. El escenario se autentica y golpea el listado de tableros y el detalle de
-// uno, que son las consultas que tocan la base de datos. El health check se conserva como
-// referencia barata: si sube a la vez que el resto, el problema es la maquina y no una consulta.
-//
-// LOS UMBRALES SON RELATIVOS A ESTA MAQUINA. Un portatil que ademas sostiene el servidor de
-// integracion, SonarQube, el registro y los tres entornos. No son un objetivo de servicio: son
-// una referencia con la que detectar que algo ha empeorado.
-// =====================================================================================
-
 pipeline {
     agent { label 'docker' }
 
     triggers {
-        // Despues de la mutacion, para no disputarle la maquina: una medicion de rendimiento
-        // hecha mientras PIT satura los nucleos no mediria el rendimiento de la aplicacion.
+        // Despues de la mutacion, para no medir el rendimiento mientras PIT satura los nucleos
         cron('H H(5-6) * * *')
     }
 
     options {
         timestamps()
-        // El escenario dura dos minutos; el margen cubre la descarga de la imagen la primera vez.
         timeout(time: 20, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '30'))
         skipDefaultCheckout(true)
     }
 
     stages {
-        stage('Preparar') {
-            steps {
-                checkout scm
-                // Si preproduccion no esta en pie, el escenario fallaria por una razon que no
-                // tiene nada que ver con el rendimiento. Mejor decirlo antes y con claridad.
-                sh '''
-                    set -eu
-                    if ! curl -fsS http://host.docker.internal:8082/actuator/health \
-                         | grep -q '"status":"UP"'; then
-                        echo "Preproduccion no esta sana: no tiene sentido medir su rendimiento."
-                        exit 1
-                    fi
-                    echo "Preproduccion sana; midiendo."
-                '''
-            }
-        }
-
         stage('Carga') {
             steps {
+                checkout scm
                 sh './ci/pruebas-de-carga.sh'
             }
         }
@@ -59,15 +24,12 @@ pipeline {
 
     post {
         always {
-            // El resumen en JSON es lo que permite comparar esta ejecucion con la anterior, que
-            // es de lo que trata detectar una degradacion. Sin el, solo queda el veredicto.
             archiveArtifacts artifacts: 'load/resumen.json', allowEmptyArchive: true
             cleanWs()
         }
         failure {
-            echo 'Algun umbral no se ha cumplido. Antes de dar por hecho que es una regresion, ' +
-                 'comparar el resumen con el de la ejecucion anterior y comprobar que la maquina ' +
-                 'no estaba ocupada en otra cosa: los umbrales son relativos a este entorno.'
+            echo 'Algun umbral no se ha cumplido. Los umbrales son relativos a esta maquina: ' +
+                 'comparar el resumen con el de la ejecucion anterior antes de darlo por regresion.'
         }
     }
 }
