@@ -84,21 +84,8 @@ public class BoardEndpoint {
 
     @Operation(summary = "Listar tableros del usuario autenticado", description = "Devuelve los tableros donde el usuario autenticado es miembro")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tableros recuperados",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = BoardResponseDTO.class)))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tableros recuperados",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = BoardResponseDTO.class))))
     })
     @GetMapping
     public ResponseEntity<List<BoardResponseDTO>> getMyBoards(
@@ -111,31 +98,12 @@ public class BoardEndpoint {
 
     @Operation(summary = "Obtener tablero por id", description = "Obtiene un tablero concreto si el usuario tiene permiso de lectura")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tablero encontrado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de lectura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tablero encontrado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de lectura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @GetMapping("/{boardId}")
     public ResponseEntity<BoardResponseDTO> getBoardById(
@@ -149,26 +117,10 @@ public class BoardEndpoint {
 
     @Operation(summary = "Crear tablero", description = "Crea un nuevo tablero para el usuario autenticado")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "201",
-                    description = "Tablero creado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos de entrada inválidos",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "201", description = "Tablero creado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping
     public ResponseEntity<BoardResponseDTO> createBoard(
@@ -182,36 +134,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Renombrar tablero", description = "Renombra un tablero existente")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tablero renombrado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos de entrada inválidos",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tablero renombrado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PutMapping("/{boardId}")
     public ResponseEntity<BoardResponseDTO> renameBoard(
@@ -228,26 +158,10 @@ public class BoardEndpoint {
     @Operation(summary = "Eliminar tablero", description = "Elimina un tablero. Solo el owner puede hacerlo")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Tablero eliminado"),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Solo owner puede eliminar",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "403", description = "Solo owner puede eliminar",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}")
     public ResponseEntity<Void> deleteBoard(
@@ -265,36 +179,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Añadir lista", description = "Añade una lista al tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "201",
-                    description = "Lista añadida",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos de entrada inválidos o tablero bloqueado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "201", description = "Lista añadida",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos o tablero bloqueado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/lists")
     public ResponseEntity<BoardResponseDTO> addList(
@@ -310,36 +202,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Renombrar lista", description = "Renombra una lista existente del tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Lista renombrada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos de entrada inválidos",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o lista no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Lista renombrada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o lista no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PutMapping("/{boardId}/lists/{listId}")
     public ResponseEntity<BoardResponseDTO> renameList(
@@ -356,36 +226,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Eliminar lista", description = "Elimina una lista del tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Lista eliminada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Operación inválida (por ejemplo lista undroppable)",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o lista no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Lista eliminada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Operación inválida (por ejemplo lista undroppable)",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o lista no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}/lists/{listId}")
     public ResponseEntity<BoardResponseDTO> removeList(
@@ -401,36 +249,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Crear tarjeta tipo TASK", description = "Crea una CardTask en una lista y opcionalmente añade subtareas y tags")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "201",
-                    description = "Tarjeta TASK creada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o estado inválido del tablero",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, lista o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "201", description = "Tarjeta TASK creada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o estado inválido del tablero",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, lista o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/lists/{listId}/cards/task")
     public ResponseEntity<BoardResponseDTO> createTaskCard(
@@ -457,36 +283,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Crear tarjeta tipo CHECKLIST", description = "Crea una CardChecklist en una lista y opcionalmente añade items y tags")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "201",
-                    description = "Tarjeta CHECKLIST creada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o estado inválido del tablero",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, lista o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "201", description = "Tarjeta CHECKLIST creada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o estado inválido del tablero",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, lista o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/lists/{listId}/cards/checklist")
     public ResponseEntity<BoardResponseDTO> createChecklistCard(
@@ -513,36 +317,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Actualizar tarjeta", description = "Actualiza nombre y descripción de una tarjeta")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tarjeta actualizada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tarjeta no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tarjeta actualizada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tarjeta no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PutMapping("/{boardId}/cards/{cardId}")
     public ResponseEntity<BoardResponseDTO> updateCard(
@@ -560,36 +342,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Eliminar tarjeta", description = "Elimina una tarjeta de una lista")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tarjeta eliminada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, lista o tarjeta no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tarjeta eliminada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, lista o tarjeta no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}/lists/{listId}/cards/{cardId}")
     public ResponseEntity<BoardResponseDTO> deleteCard(
@@ -606,36 +366,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Mover tarjeta", description = "Mueve una tarjeta entre listas del mismo tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tarjeta movida",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o operación no válida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o lista no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tarjeta movida",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o operación no válida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o lista no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/move")
     public ResponseEntity<BoardResponseDTO> moveCard(
@@ -652,36 +390,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Completar tarjeta", description = "Marca tarjeta como completada moviéndola a la lista de completadas")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tarjeta completada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos u operación no válida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o lista no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tarjeta completada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos u operación no válida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o lista no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/complete")
     public ResponseEntity<BoardResponseDTO> completeCard(
@@ -698,36 +414,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Añadir tag al tablero", description = "Crea un nuevo tag en el tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "201",
-                    description = "Tag creado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o tag duplicado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "201", description = "Tag creado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o tag duplicado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/tags")
     public ResponseEntity<BoardResponseDTO> addTag(
@@ -743,31 +437,12 @@ public class BoardEndpoint {
 
     @Operation(summary = "Listar tags del tablero", description = "Devuelve todos los tags definidos en el tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tags recuperados",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TagResponseDTO.class)))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de lectura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tags recuperados",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TagResponseDTO.class)))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de lectura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @GetMapping("/{boardId}/tags")
     public ResponseEntity<List<TagResponseDTO>> getTags(
@@ -781,31 +456,12 @@ public class BoardEndpoint {
 
     @Operation(summary = "Obtener cards por tag", description = "Devuelve las tarjetas de un tablero asociadas a un tag")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Cards filtradas por tag",
-                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TaggedCardResponseDTO.class)))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de lectura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Cards filtradas por tag",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = TaggedCardResponseDTO.class)))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de lectura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @GetMapping("/{boardId}/tags/{tagId}/cards")
     public ResponseEntity<List<TaggedCardResponseDTO>> getCardsByTag(
@@ -821,36 +477,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Eliminar tag del tablero", description = "Elimina un tag y su asociación con las tarjetas")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tag eliminado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tag eliminado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}/tags/{tagId}")
     public ResponseEntity<BoardResponseDTO> removeTag(
@@ -866,36 +500,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Renombrar tag", description = "Cambia el nombre de un tag")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tag renombrado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o nombre duplicado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tag renombrado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o nombre duplicado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PutMapping("/{boardId}/tags/{tagId}/name")
     public ResponseEntity<BoardResponseDTO> renameTag(
@@ -912,36 +524,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Recolorear tag", description = "Cambia el color de un tag")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tag recoloreado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Color inválido",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tag recoloreado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Color inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PutMapping("/{boardId}/tags/{tagId}/color")
     public ResponseEntity<BoardResponseDTO> recolorTag(
@@ -958,36 +548,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Asignar tag a tarjeta", description = "Asigna un tag existente del tablero a una tarjeta")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tag asignado a tarjeta",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tag asignado a tarjeta",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/tags/{tagId}")
     public ResponseEntity<BoardResponseDTO> addTagToCard(
@@ -1004,36 +572,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Desasignar tag de tarjeta", description = "Elimina la asociación entre tag y tarjeta")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tag desasignado de tarjeta",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o tag no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tag desasignado de tarjeta",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o tag no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}/cards/{cardId}/tags/{tagId}")
     public ResponseEntity<BoardResponseDTO> removeTagFromCard(
@@ -1050,36 +596,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Mover lista", description = "Reordena una lista dentro del tablero")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Lista movida",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o posición fuera de rango",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o lista no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Lista movida",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o posición fuera de rango",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o lista no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/lists/{listId}/move")
     public ResponseEntity<BoardResponseDTO> moveList(
@@ -1096,36 +620,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Añadir subtarea", description = "Añade una subtarea a una tarjeta TASK")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Subtarea añadida",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o tarjeta no es de tipo TASK",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tarjeta no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Subtarea añadida",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o tarjeta no es de tipo TASK",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tarjeta no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/subtasks")
     public ResponseEntity<BoardResponseDTO> addSubTask(
@@ -1142,36 +644,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Eliminar subtarea", description = "Elimina una subtarea de una tarjeta TASK")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Subtarea eliminada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o subtarea no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Subtarea eliminada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o subtarea no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}/cards/{cardId}/subtasks/{subTaskId}")
     public ResponseEntity<BoardResponseDTO> removeSubTask(
@@ -1213,36 +693,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Completar subtarea", description = "Marca una subtarea como completada")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Subtarea completada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Subtarea ya completada u operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o subtarea no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Subtarea completada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Subtarea ya completada u operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o subtarea no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/subtasks/{subTaskId}/complete")
     public ResponseEntity<BoardResponseDTO> completeSubTask(
@@ -1259,36 +717,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Descompletar subtarea", description = "Marca una subtarea como no completada")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Subtarea desmarcada",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Subtarea ya no completada u operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o subtarea no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Subtarea desmarcada",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Subtarea ya no completada u operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o subtarea no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/subtasks/{subTaskId}/uncomplete")
     public ResponseEntity<BoardResponseDTO> uncompleteSubTask(
@@ -1305,36 +741,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Añadir check item", description = "Añade un item a una tarjeta CHECKLIST")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Check item añadido",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Datos inválidos o tarjeta no es de tipo CHECKLIST",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero o tarjeta no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Check item añadido",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o tarjeta no es de tipo CHECKLIST",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero o tarjeta no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/check-items")
     public ResponseEntity<BoardResponseDTO> addCheckItem(
@@ -1351,36 +765,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Eliminar check item", description = "Elimina un item de una tarjeta CHECKLIST")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Check item eliminado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o check item no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Check item eliminado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o check item no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @DeleteMapping("/{boardId}/cards/{cardId}/check-items/{checkItemId}")
     public ResponseEntity<BoardResponseDTO> removeCheckItem(
@@ -1397,36 +789,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Marcar check item", description = "Marca un check item como completado")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Check item marcado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Check item ya marcado u operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o check item no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Check item marcado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Check item ya marcado u operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o check item no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/check-items/{checkItemId}/check")
     public ResponseEntity<BoardResponseDTO> checkItem(
@@ -1443,36 +813,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Desmarcar check item", description = "Marca un check item como no completado")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Check item desmarcado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Check item ya desmarcado u operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero, tarjeta o check item no encontrados",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Check item desmarcado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Check item ya desmarcado u operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero, tarjeta o check item no encontrados",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/cards/{cardId}/check-items/{checkItemId}/uncheck")
     public ResponseEntity<BoardResponseDTO> uncheckItem(
@@ -1501,36 +849,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Bloquear tablero", description = "Bloquea el tablero para impedir crear nuevas tarjetas")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tablero bloqueado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Tablero ya bloqueado u operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tablero bloqueado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Tablero ya bloqueado u operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/lock")
     public ResponseEntity<BoardResponseDTO> lockBoard(
@@ -1545,36 +871,14 @@ public class BoardEndpoint {
 
     @Operation(summary = "Desbloquear tablero", description = "Desbloquea el tablero para permitir crear nuevas tarjetas")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Tablero desbloqueado",
-                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Tablero ya desbloqueado u operación inválida",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de escritura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Tablero desbloqueado",
+                    content = @Content(schema = @Schema(implementation = BoardResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Tablero ya desbloqueado u operación inválida",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de escritura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @PostMapping("/{boardId}/unlock")
     public ResponseEntity<BoardResponseDTO> unlockBoard(
@@ -1589,31 +893,12 @@ public class BoardEndpoint {
 
     @Operation(summary = "Obtener historial del tablero", description = "Devuelve el historial de acciones del tablero ordenado por fecha descendente")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Historial recuperado",
-                    content = @Content(schema = @Schema(implementation = HistoryPageResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Token inválido o ausente",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de lectura",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Tablero no encontrado",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Error interno del servidor",
-                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))
-            )
+            @ApiResponse(responseCode = "200", description = "Historial recuperado",
+                    content = @Content(schema = @Schema(implementation = HistoryPageResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos de lectura",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Tablero no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponseDTO.class)))
     })
     @GetMapping("/{boardId}/history")
     public ResponseEntity<HistoryPageResponseDTO> getBoardHistory(
