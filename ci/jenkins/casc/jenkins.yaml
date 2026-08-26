@@ -1,21 +1,8 @@
-# =====================================================================================
-# Configuracion del servidor como codigo (Jenkins Configuration as Code).
+# Configuracion completa del servidor. Se monta en solo lectura: lo que se cambie por la
+# interfaz se pierde en el proximo arranque, y la fuente de verdad es este fichero.
 #
-# §1.1 del diseno: "el proceso se define como codigo y se versiona junto con la aplicacion".
-# Un Jenkins configurado a mano por la interfaz contradiria de frente ese principio: la
-# configuracion viviria solo dentro de un volumen, no seria revisable, no quedaria sujeta al
-# control de cambios y no podria reconstruirse. Este fichero es la definicion completa del
-# servidor; el volumen jenkins-home solo guarda lo que se genera al usarlo (historico de
-# builds, indice de ramas, identidad de la instancia).
-#
-# Se monta en SOLO LECTURA a proposito. Todo lo que se cambie por la interfaz se perdera en
-# el proximo arranque, y eso es exactamente lo que se busca: la fuente de verdad es este
-# fichero, no la pantalla.
-#
-# Interpolacion: `${NOMBRE}` se resuelve contra las variables de entorno del contenedor y
-# contra los ficheros de /run/secrets/<nombre>, que es donde el compose deja los secretos.
-# Ningun valor sensible aparece escrito aqui.
-# =====================================================================================
+# `${NOMBRE}` se resuelve contra las variables de entorno del contenedor y contra los ficheros
+# de /run/secrets/<nombre>, que es donde el compose deja los secretos.
 
 jenkins:
   systemMessage: >
@@ -23,15 +10,9 @@ jenkins:
     Configurado integramente desde ci/jenkins/casc/jenkins.yaml; los cambios hechos por esta
     interfaz no sobreviven a un reinicio.
 
-  # ---------------------------------------------------------------------------------------
-  # Cero ejecutores en el controlador. Es la decision de separar controlador y agente llevada
-  # a la practica y no solo enunciada: sin ejecutores, ningun build PUEDE correr aqui. Es
-  # ademas la recomendacion oficial de Jenkins, por seguridad --un build en el controlador
-  # tiene acceso a su sistema de ficheros y a todas sus credenciales-- y por aislamiento.
-  # ---------------------------------------------------------------------------------------
+  # Sin ejecutores ningun build puede correr en el controlador, que tiene acceso a su sistema
+  # de ficheros y a todas sus credenciales
   numExecutors: 0
-  mode: EXCLUSIVE
-  labelString: "controlador"
 
   securityRealm:
     local:
@@ -41,20 +22,14 @@ jenkins:
           password: "${jenkins_admin_password}"
 
   authorizationStrategy:
-    # Nombre poco afortunado pero es el simbolo real de
-    # hudson.security.FullControlOnceLoggedInAuthorizationStrategy: quien inicie sesion tiene
-    # control total, y sin sesion no se ve nada. Basta para un servidor de un solo usuario;
-    # repartir permisos por rol (plugin matrix-auth) seria ruido en este trabajo.
+    # Simbolo de FullControlOnceLoggedInAuthorizationStrategy: quien inicie sesion tiene control
+    # total y sin sesion no se ve nada. Basta para un servidor de un solo usuario
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false
 
-  # ---------------------------------------------------------------------------------------
-  # El agente permanente, declarado. Este nodo es la razon de haber elegido lanzador SSH en
-  # lugar de agente entrante (JNLP): el agente entrante necesita un secreto que Jenkins genera
-  # al crear el nodo, de modo que habria que copiarlo a mano en el contenedor del agente y la
-  # configuracion dejaria de ser reproducible desde cero. Con SSH, el nodo entero cabe aqui y
-  # la clave privada es una credencial mas.
-  # ---------------------------------------------------------------------------------------
+  # Lanzador SSH y no agente entrante: este ultimo necesita un secreto que Jenkins genera al
+  # crear el nodo, asi que habria que copiarlo a mano y la configuracion dejaria de ser
+  # reproducible desde cero. Con SSH el nodo entero cabe aqui y la clave es una credencial mas
   nodes:
     - permanent:
         name: "agente-docker"
@@ -62,18 +37,13 @@ jenkins:
         labelString: "docker maven"
         remoteFS: "/home/jenkins/agent"
         numExecutors: 2
-        mode: NORMAL
         retentionStrategy: "always"
         launcher:
           ssh:
             host: "agent"
-            port: 22
             credentialsId: "agente-ssh"
-            # No se verifica la clave de host. Es admisible AQUI y solo aqui: los dos extremos
-            # son contenedores del mismo anfitrion unidos por una red puente privada, y el
-            # nombre `agent` lo resuelve el DNS interno de Compose. En una instalacion real,
-            # donde el agente es una maquina alcanzable por la red, esta eleccion no seria
-            # defendible y habria que fijar la clave conocida.
+            # Admisible solo aqui: los dos extremos son contenedores del mismo anfitrion unidos
+            # por una red puente privada y el nombre `agent` lo resuelve el DNS de Compose
             sshHostKeyVerificationStrategy:
               nonVerifyingKeyVerificationStrategy: {}
 
@@ -81,12 +51,9 @@ credentials:
   system:
     domainCredentials:
       - credentials:
-          # Token de GitHub. Es *fine-grained*, limitado al unico repositorio del proyecto, y
-          # lleva exactamente cuatro permisos: Metadata (lectura), Contents (lectura),
-          # Pull requests (lectura) y Commit statuses (LECTURA Y ESCRITURA). El ultimo es el
-          # que hace posible la proteccion de rama de §1.4: sin escritura de estados, Jenkins
-          # no podria decirle a GitHub si la rama pasa las verificaciones, y ese requisito del
-          # diseno se quedaria sin implementar.
+          # Token fine-grained acotado al repositorio, con cuatro permisos: Metadata, Contents y
+          # Pull requests de lectura, y Commit statuses de lectura y escritura. El ultimo es el
+          # que permite a Jenkins publicar el estado que exige la regla de proteccion de rama
           - usernamePassword:
               scope: GLOBAL
               id: "github-flowboard"
@@ -94,23 +61,16 @@ credentials:
               password: "${github_token}"
               description: "Token fine-grained acotado al repositorio de FlowBoard"
 
-          # Token de ANALISIS de proyecto de SonarQube, no un token de usuario: solo puede
-          # enviar resultados del proyecto flowboard.
+          # De analisis de proyecto, no de usuario: solo puede enviar resultados de flowboard
           - string:
               scope: GLOBAL
               id: "sonarqube-token"
               secret: "${sonarqube_token}"
               description: "Token de analisis del proyecto flowboard"
 
-          # Configuracion de cada entorno de despliegue: contrasena de su base de datos y
-          # clave de firma de sus JWT. Credenciales de tipo FICHERO y no de texto, porque es
-          # un fichero lo que `docker compose --env-file` espera; `withCredentials` lo escribe
-          # en una ruta temporal, lo enmascara en la traza y lo borra al salir de la etapa.
-          #
-          # `secretBytes` espera base64, de ahi que el secreto que llega ya venga codificado
-          # (lo hace init-secrets.sh). El contenido viaja DENTRO del secreto, no por
-          # referencia: editar un fichero de entorno obliga a reejecutar el script y a recrear
-          # el controlador.
+          # De tipo fichero porque es un fichero lo que espera `docker compose --env-file`.
+          # `secretBytes` espera base64, que es lo que produce init-secrets.sh. El contenido
+          # viaja dentro del secreto: editar un fichero de entorno obliga a recrear el controlador
           - file:
               scope: GLOBAL
               id: "entorno-development"
@@ -132,7 +92,6 @@ credentials:
               secretBytes: "${entorno_production_b64}"
               description: "Configuracion del entorno de produccion"
 
-          # Clave privada con la que el controlador se conecta al agente.
           - basicSSHUserPrivateKey:
               scope: SYSTEM
               id: "agente-ssh"
@@ -143,45 +102,29 @@ credentials:
                   privateKey: "${agent_ssh_key}"
 
 security:
-  # Los scripts de Job DSL de este fichero los escribe el propio proyecto y llegan por una via
-  # versionada y de solo lectura, no por la interfaz. Exigirles aprobacion manual obligaria a
-  # un paso por pantalla en cada arranque limpio, que es justo lo que se pretende evitar.
+  # Los scripts de Job DSL de este fichero llegan por una via versionada y de solo lectura;
+  # exigirles aprobacion manual obligaria a un paso por pantalla en cada arranque limpio
   globalJobDslSecurityConfiguration:
     useScriptSecurity: false
 
 unclassified:
-  # Direccion con la que Jenkins se nombra a si mismo en los enlaces que publica, entre ellos
-  # el del estado de cada commit en GitHub. Es la que abre una PERSONA en su navegador, asi que
-  # va `localhost` y no `host.docker.internal`: ese nombre solo lo resuelven los contenedores,
-  # y un enlace con el llevaria a una pagina que no carga.
-  #
-  # No interviene en el aviso de la puerta de calidad: la direccion de vuelta la guarda
-  # SonarQube en su propio webhook, y esa si tiene que ser `host.docker.internal` porque quien
-  # llama es su contenedor.
+  # La abre una persona en su navegador, asi que va `localhost` y no `host.docker.internal`,
+  # que solo lo resuelven los contenedores. El webhook de la puerta de calidad es otra cosa:
+  # esa direccion la guarda SonarQube y si tiene que ser `host.docker.internal`
   location:
     url: "${JENKINS_URL_EXTERNAL}"
 
   sonarGlobalConfiguration:
-    # Habilita `withSonarQubeEnv`, que inyecta la URL y el token en la etapa de analisis para
-    # que ci/analyze.sh no tenga que conocerlos.
+    # Habilita `withSonarQubeEnv`, que inyecta la URL y el token en la etapa de analisis
     buildWrapperEnabled: true
     installations:
       - name: "SonarQube local"
         serverUrl: "${SONAR_URL}"
         credentialsId: "sonarqube-token"
-        triggers:
-          skipScmCause: false
-          skipUpstreamCause: false
 
 jobs:
-  # ---------------------------------------------------------------------------------------
-  # Un unico job Multibranch, declarado con Job DSL desde este mismo fichero.
-  #
-  # Multibranch y no un job por rama porque §1.4 exige que al abrir una rama de funcionalidad
-  # se ejecuten las verificaciones: con jobs sueltos habria que crear uno a mano cada vez, lo
-  # que es inviable y contradice la automatizacion que el propio diseno defiende. Aqui las
-  # ramas se descubren solas y cada una ejecuta el Jenkinsfile que lleva dentro.
-  # ---------------------------------------------------------------------------------------
+  # Multibranch y no un job por rama: asi al abrir una rama de funcionalidad las verificaciones
+  # se ejecutan solas, sin crear nada a mano
   - script: >
       multibranchPipelineJob('flowboard') {
         displayName('FlowBoard')
@@ -221,98 +164,41 @@ jobs:
         }
       }
 
-  # ---------------------------------------------------------------------------------------
-  # Reversion de un entorno a una version anterior (§3.5).
-  #
-  # Job suelto y no una etapa del pipeline: revertir es una decision de operacion, no una fase
-  # del flujo. Cuando hace falta, lo que hay es una version mala desplegada y ninguna ganas de
-  # inventarse un commit para poder lanzar un build.
-  #
-  # Las etiquetas del artefacto son commits, y las imagenes siguen en el registro, asi que
-  # revertir es volver a desplegar una etiqueta anterior. Los parametros los declara el propio
-  # `ci/Jenkinsfile.revertir`, de modo que viven versionados junto al proceso (§1.1). El
-  # efecto secundario conocido es que el formulario no aparece hasta la primera ejecucion:
-  # Jenkins no conoce los parametros de un pipeline declarativo hasta haberlo ejecutado una
-  # vez. Se prefiere eso a declararlos tambien aqui y tener dos sitios que mantener de acuerdo.
-  # ---------------------------------------------------------------------------------------
-  - script: >
-      pipelineJob('revertir') {
-        displayName('Revertir un entorno')
-        description('Vuelve a desplegar una etiqueta anterior de la imagen. No reconstruye nada: la imagen sigue en el registro.')
+  # Jobs sueltos, cada uno con su Jenkinsfile en ci/. Revertir es una decision de operacion y
+  # no una fase del flujo; la mutacion y la carga informan en lugar de bloquear, y por eso van
+  # programadas. Los parametros y los disparadores los declara cada Jenkinsfile, de modo que
+  # viven versionados: el efecto conocido es que el formulario de `revertir` no aparece hasta
+  # su primera ejecucion
+  - script: |
+      [
+        [nombre: 'revertir',
+         titulo: 'Revertir un entorno',
+         descripcion: 'Vuelve a desplegar una etiqueta anterior de la imagen. No reconstruye nada: la imagen sigue en el registro.'],
+        [nombre: 'mutacion',
+         titulo: 'Pruebas de mutacion',
+         descripcion: 'Mide si la bateria de pruebas del dominio detectaria de verdad un error. Programada de madrugada; tambien se puede lanzar a mano.'],
+        [nombre: 'carga',
+         titulo: 'Pruebas de carga',
+         descripcion: 'Mide el rendimiento de preproduccion sobre un recorrido autenticado que consulta la base de datos. Programada de madrugada, despues de la mutacion.'],
+      ].each { job ->
+        pipelineJob(job.nombre) {
+          displayName(job.titulo)
+          description(job.descripcion)
 
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote {
-                  url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
-                  credentials('github-flowboard')
+          definition {
+            cpsScm {
+              scm {
+                git {
+                  remote {
+                    url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
+                    credentials('github-flowboard')
+                  }
+                  branch('development')
                 }
-                branch('development')
               }
+              scriptPath('ci/Jenkinsfile.' + job.nombre)
+              lightweight(true)
             }
-            scriptPath('ci/Jenkinsfile.revertir')
-            lightweight(true)
-          }
-        }
-      }
-
-  # ---------------------------------------------------------------------------------------
-  # Verificaciones caras, de ejecucion programada (§2.6 y §2.8).
-  #
-  # No son etapas del pipeline, y la diferencia importa: una etapa BLOQUEA --su fallo impide que
-  # el commit avance-- mientras que estos jobs INFORMAN, porque cuando se ejecutan ya no hay nada
-  # que detener. Responden a preguntas distintas: "¿puede publicarse esto?" frente a "¿se esta
-  # degradando algo?".
-  #
-  # El diseno pide que sean programadas por su coste. Conviene anotar el limite del entorno: esto
-  # corre en un portatil que no siempre esta encendido y Jenkins no recupera ejecuciones
-  # perdidas, de modo que en la practica tambien se lanzan a mano. El disparador es el mecanismo
-  # correcto; su utilidad real depende de que la maquina este disponible.
-  #
-  # Los horarios no se solapan a proposito: medir el rendimiento mientras PIT satura los nucleos
-  # no mediria el rendimiento de la aplicacion.
-  # ---------------------------------------------------------------------------------------
-  - script: >
-      pipelineJob('mutacion') {
-        displayName('Pruebas de mutacion')
-        description('Mide si la bateria de pruebas del dominio detectaria de verdad un error. Programada de madrugada; tambien se puede lanzar a mano.')
-
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote {
-                  url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
-                  credentials('github-flowboard')
-                }
-                branch('development')
-              }
-            }
-            scriptPath('ci/Jenkinsfile.mutacion')
-            lightweight(true)
-          }
-        }
-      }
-
-  - script: >
-      pipelineJob('carga') {
-        displayName('Pruebas de carga')
-        description('Mide el rendimiento de preproduccion sobre un recorrido autenticado que consulta la base de datos. Programada de madrugada, despues de la mutacion.')
-
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote {
-                  url('https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git')
-                  credentials('github-flowboard')
-                }
-                branch('development')
-              }
-            }
-            scriptPath('ci/Jenkinsfile.carga')
-            lightweight(true)
           }
         }
       }

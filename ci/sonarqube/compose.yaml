@@ -1,20 +1,10 @@
-# =====================================================================================
-# Servidor de analisis estatico (§2.2 del diseno).
-#
-# Instancia propia en lugar de reutilizar un servidor ajeno: permite controlar por
-# completo la configuracion de las reglas y de la puerta de calidad, e integrar el
-# analisis en el pipeline sin depender de infraestructura externa.
+# Servidor de analisis estatico.
 #
 #   docker compose -f ci/sonarqube/compose.yaml --env-file ci/sonarqube/sonarqube.env up -d
 #   curl -s http://localhost:9000/api/system/status    # "status":"UP"
-# =====================================================================================
 
-# El nombre del proyecto se fija de forma EXPLICITA y no se deduce del directorio.
-# Los volumenes llevan el nombre del proyecto como prefijo (sonarqube_sonarqube_data, ...),
-# asi que sin esta linea el traslado de este fichero desde ~/Escritorio/TFG/sonarqube/ a
-# ci/sonarqube/ habria cambiado el prefijo y el servidor habria arrancado sobre volumenes
-# vacios: base de datos nueva, contrasena de administrador reiniciada e historico de
-# analisis perdido.
+# Explicito y no deducido del directorio: es el prefijo de los volumenes, asi que mover este
+# fichero de sitio arrancaria el servidor sobre volumenes vacios
 name: sonarqube
 
 services:
@@ -30,25 +20,17 @@ services:
     ports:
       - "9000:9000"
     volumes:
-      # Volumenes con nombre y no bind mounts: garantizan la persistencia de datos, reglas,
-      # plugins y resultados entre reinicios, y los bind mounts pueden interferir con la
-      # instalacion de plugins de SonarQube.
       - sonarqube_data:/opt/sonarqube/data
       - sonarqube_extensions:/opt/sonarqube/extensions
       - sonarqube_logs:/opt/sonarqube/logs
     extra_hosts:
-      # La puerta de calidad del pipeline no se consulta en bucle: SonarQube avisa a Jenkins
-      # mediante un webhook cuando el analisis termina. Para que ese aviso salga de este
-      # contenedor y llegue al controlador --que publica su interfaz en el puerto 8090 del
-      # anfitrion-- hace falta resolver `host.docker.internal` a la pasarela de la red puente.
-      # Sin esta linea, `waitForQualityGate` esperaria hasta agotar el tiempo de espera.
+      # Por aqui sale el webhook que avisa a Jenkins de que el analisis ha terminado; sin esta
+      # linea `waitForQualityGate` esperaria hasta agotar el tiempo de espera
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
   db:
-    # PostgreSQL y no la H2 embebida que la imagen usa por defecto: la documentacion de
-    # SonarSource desaconseja H2 para uso real, entre otras razones porque no permite
-    # actualizaciones ni migraciones de version.
+    # PostgreSQL y no la H2 embebida: SonarSource la desaconseja para uso real
     image: postgres:18.6
     container_name: tfg-sonarqube-db
     environment:
@@ -56,10 +38,8 @@ services:
       POSTGRES_USER: ${SONAR_DB_USER:?}
       POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?}
     volumes:
-      # OJO con la ruta: a partir de PostgreSQL 18 la imagen oficial cambio el VOLUME de
-      # /var/lib/postgresql/data a /var/lib/postgresql, y PGDATA pasa a ser especifico de
-      # version (/var/lib/postgresql/18/docker). Un montaje heredado de versiones
-      # anteriores NO persistiria los datos.
+      # Ojo con la ruta: desde PostgreSQL 18 el VOLUME es /var/lib/postgresql y no
+      # /var/lib/postgresql/data, y un montaje heredado no persistiria los datos
       - postgresql_data:/var/lib/postgresql
     restart: unless-stopped
 
