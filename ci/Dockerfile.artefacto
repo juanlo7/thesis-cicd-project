@@ -1,68 +1,23 @@
-# =====================================================================================
-# FlowBoard - imagen construida a partir del artefacto YA VERIFICADO.
-#
-# Este fichero no compila nada. Recibe un JAR que el pipeline ya ha construido, probado y
-# analizado, y se limita a empaquetarlo. Es el que usa la etapa de empaquetado del
-# `Jenkinsfile`.
-#
-# POR QUE EXISTE, SIENDO QUE YA HAY UN `Dockerfile` EN LA RAIZ
-#
-# El de la raiz es multietapa: compila la aplicacion desde el codigo fuente dentro de la
-# propia construccion de la imagen. Sirve para levantar FlowBoard desde un clon limpio sin
-# tener Java ni Node instalados, y ese es su cometido.
-#
-# Pero en el pipeline seria un error usarlo. Las etapas anteriores ya han construido el JAR,
-# han ejecutado sobre el las 68 pruebas y lo han pasado por el analisis estatico. Si la
-# imagen recompilara, el binario que se despliega NO seria el que se verifico, sino un
-# segundo binario producido por otra compilacion. §1.1 pide lo contrario: que el artefacto se
-# construya una vez y sea ese, y no otro, el que avanza. Ademas la recompilacion cuesta
-# alrededor de un minuto por build y no aporta nada.
-#
-# EL CONTEXTO DE CONSTRUCCION NO ES LA RAIZ DEL REPOSITORIO
-#
-# Es un directorio preparado por el pipeline que contiene un unico fichero, `app.jar`. Dos
-# motivos, y ninguno es cosmetico:
-#
-#   1. `.dockerignore` excluye `**/target/`, asi que un `COPY api/target/*.jar` fallaria: el
-#      JAR sencillamente no esta en el contexto. Quitar esa exclusion seria peor, porque
-#      devolveria al contexto los 81 MB de clases, informes y descargas de `target/`.
-#   2. Con un contexto de un solo fichero, lo que se manda al demonio es el JAR y nada mas.
-#
-#   rm -rf target/imagen && mkdir -p target/imagen
-#   cp api/target/flow-board-*.jar target/imagen/app.jar
-#   docker build -f ci/Dockerfile.artefacto -t localhost:5000/flowboard:<commit> target/imagen
-#
-# MANTENIMIENTO
-#
-# La etapa de ejecucion de abajo esta duplicada respecto a la del `Dockerfile` de la raiz. Es
-# el precio de tener las dos formas de construir, y se asume a sabiendas. Lo que NO se puede
-# hacer es tocar una y no la otra: la imagen del pipeline y la que se construye en local
-# dejarian de ser equivalentes, y la comparacion entre lo que se prueba en un sitio y lo que
-# se despliega en el otro perderia sentido. Cualquier cambio aqui va tambien alli.
-# =====================================================================================
+# Empaqueta el JAR que el pipeline ya construyo, probo y analizo, sin recompilarlo. El contexto
+# de construccion es un directorio con un unico fichero, `app.jar`, porque `.dockerignore` excluye
+# `**/target/`. La etapa esta duplicada en el `Dockerfile` de la raiz: cualquier cambio va alli tambien.
 
 FROM eclipse-temurin:25-jre AS runtime
 
-# curl es necesario para el HEALTHCHECK.
 RUN apt-get update \
  && apt-get install --no-install-recommends -y curl \
  && rm -rf /var/lib/apt/lists/*
 
-# Usuario sin privilegios: un proceso que no necesita ser root no debe serlo.
 RUN groupadd --system flowboard && useradd --system --gid flowboard --create-home flowboard
 
 WORKDIR /app
 
-# El unico fichero del contexto. El nombre es fijo a proposito: la version viaja en la
-# etiqueta de la imagen, que es el commit, y no en el nombre del fichero.
 COPY --chown=flowboard:flowboard app.jar /app/app.jar
 
 USER flowboard
 
 EXPOSE 8080
 
-# El estado agregado incluye la conexion con la base de datos: una aplicacion que arranca
-# pero no alcanza sus datos esta fuera de servicio aunque su proceso siga vivo.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
     CMD curl -fsS http://localhost:8080/actuator/health || exit 1
 
