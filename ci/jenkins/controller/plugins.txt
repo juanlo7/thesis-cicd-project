@@ -1,13 +1,9 @@
-# Plugins del controlador, con VERSION EXACTA en todos los casos.
+# Plugins del controlador, con version exacta en todos los casos: con `latest`, dos
+# construcciones de la misma imagen en fechas distintas producirian servidores distintos.
 #
-# El pinning no es una precaucion decorativa: es lo que sostiene la decision de configurar el
-# servidor como codigo (§1.1 del diseno). Con `:latest`, dos construcciones de la misma imagen en
-# fechas distintas producirian servidores distintos, y el argumento de reproducibilidad se caeria.
-#
-# Las versiones de los plugins DECLARADOS se resolvieron una sola vez contra el centro de
-# actualizaciones de la linea LTS 2.568.2, que es la que fija el Dockerfile:
+# Se resolvieron una sola vez contra el centro de actualizaciones de la linea LTS 2.568.2, que es
+# la que fija el Dockerfile:
 #   https://updates.jenkins.io/dynamic-stable-2.568.2/update-center.actual.json
-# Para actualizarlas hay que volver a consultarlo de forma deliberada.
 #
 # El fichero contiene ADEMAS el cierre transitivo completo: los 73 plugins que arrastran los 11
 # declarados, tambien con su version. No es redundancia. Fijar solo el primer nivel y dejar que
@@ -36,7 +32,7 @@ git:5.10.1
 # Descubre ramas y peticiones de fusion por si solo: es lo que hace viable el disparador por
 # indexacion periodica y evita crear un job por rama.
 github-branch-source:1983.vfa_27ed961853
-# Publica el estado de la comprobacion en el commit, condicion para la proteccion de rama de §1.4.
+# Publica el estado de la comprobacion en el commit, que es lo que exige la regla de proteccion.
 github:1.47.0
 
 # --- Agente permanente ----------------------------------------------------------------------

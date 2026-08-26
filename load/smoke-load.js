@@ -18,19 +18,9 @@ export const options = {
   ],
   // Umbrales: si no se cumplen, k6 termina con codigo de error y el job falla.
   //
-  // FIJADOS A PARTIR DE LA MEDICION, no inventados. La primera ejecucion del escenario
-  // autenticado sobre preproduccion dio p(95) = 5,2 ms y 0% de error, con 2741 peticiones.
-  //
-  // El valor heredado era 500 ms, y con esa medicion no detectaba nada: haria falta empeorar
-  // CIEN VECES para que saltara. Un umbral que solo se cruza en una catastrofe no sirve para lo
-  // que §2.8 pide, que es detectar la degradacion que introduce un cambio concreto.
-  //
-  // Se deja en 50 ms: casi diez veces el valor medido, margen de sobra para el ruido de una
-  // maquina que ademas sostiene el servidor de integracion, SonarQube, el registro y los tres
-  // entornos, y aun asi lo bastante ajustado para que una consulta mal resuelta lo cruce.
-  //
-  // No es un objetivo de servicio. Es una referencia relativa a ESTE entorno, y volver a medirla
-  // seria lo primero que habria que hacer al llevar esto a otra maquina.
+  // A partir de la medicion, no inventados: la primera ejecucion dio p(95) = 5,2 ms y 0% de error
+  // sobre 2741 peticiones, asi que el valor heredado de 500 ms habria necesitado empeorar cien
+  // veces para saltar. Es una referencia relativa a esta maquina, no un objetivo de servicio.
   thresholds: {
     http_req_failed: ['rate<0.01'],           // menos del 1% de peticiones fallidas
     http_req_duration: ['p(95)<50'],          // el 95% por debajo de 50 ms
