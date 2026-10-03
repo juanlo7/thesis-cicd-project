@@ -24,7 +24,8 @@ vez que el resto el problema es la maquina.
 
 El umbral es `p(95) < 50 ms`. La medicion de referencia dio 5,2 ms con un 0 % de error sobre 2741
 peticiones; el umbral heredado de 500 ms habria necesitado un empeoramiento de cien veces para
-saltar. Es una referencia relativa a esta maquina, no un objetivo de servicio.
+saltar. El job programado la confirma: el build `carga` #2 dio 5,4 ms sobre el mismo numero de
+peticiones. Es una referencia relativa a esta maquina, no un objetivo de servicio.
 
 Hay un solo escenario, el del recorrido de lectura mas frecuente. Los de escritura con
 concurrencia se anadirian sobre esta base: el `setup()` ya deja preparado lo que necesitarian.
