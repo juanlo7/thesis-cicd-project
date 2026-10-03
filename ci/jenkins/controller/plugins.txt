@@ -5,7 +5,7 @@
 # la que fija el Dockerfile:
 #   https://updates.jenkins.io/dynamic-stable-2.568.2/update-center.actual.json
 #
-# El fichero contiene ADEMAS el cierre transitivo completo: los 73 plugins que arrastran los 11
+# El fichero contiene ADEMAS el cierre transitivo completo: los 73 plugins que arrastran los 13
 # declarados, tambien con su version. No es redundancia. Fijar solo el primer nivel y dejar que
 # `jenkins-plugin-cli` resuelva el resto tiene dos salidas y ninguna sirve:
 #
@@ -58,6 +58,12 @@ sonar:2.18.3
 # conflicto que solo afecta a una etapa, y ademas dejaria de funcionar en cuanto hubiera un
 # segundo agente, porque el limite seria por agente y no global.
 lockable-resources:1539.v4db_b_fc1cc115
+
+# --- Vista de etapas ------------------------------------------------------------------------
+# Dibuja las etapas de cada ejecucion con su duracion y su resultado. Se fija la version mas
+# reciente cuyas dependencias ya estan en el cierre de abajo: las posteriores obligaban a subir
+# workflow-cps, junit y script-security.
+pipeline-graph-view:1013.v9f83fd83c063
 
 # --- Calidad de vida en la traza -------------------------------------------------------------
 timestamper:1.30
