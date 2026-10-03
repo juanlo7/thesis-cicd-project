@@ -17,11 +17,22 @@ Requiere Node 20 o superior. El proyecto descarga un Node 22 durante el build de
 export PATH="../frontend/node:$PATH"   # si tu Node del sistema es anterior a la 20
 npm ci
 npm run install-browsers               # solo la primera vez
-BASE_URL=http://localhost:8080 npm test
+BASE_URL=http://localhost:8082 MAILPIT_URL=http://localhost:8025 npm test   # contra preproduccion
 ```
 
 Los localizadores son siempre `data-testid`, nunca clases CSS ni texto visible: ambos cambian con
 frecuencia y son la principal causa de fragilidad en este tipo de pruebas.
 
-De momento solo hay una comprobacion de humo. La bateria de los recorridos principales se
-escribira sobre esta base.
+Hay tres ficheros de pruebas, con cinco pruebas en total:
+
+- `smoke.spec.ts`: tres comprobaciones de humo. El health check responde `UP`, la raiz lleva al
+  formulario de acceso y una ruta profunda de la SPA sobrevive a una recarga.
+- `recorrido-completo.spec.ts`: registro con el codigo leido del buzon, creacion de un tablero, una
+  lista y una tarjeta, movimiento de la tarjeta a completadas, que la marca como terminada, e
+  historial con entradas.
+- `invariante-bloqueo.spec.ts`: un tablero bloqueado no admite listas nuevas, ni desde la interfaz
+  ni llamando a la API con el token de la sesion.
+
+El codigo de registro llega por correo y se lee de Mailpit, que solo existe en preproduccion; por
+eso las pruebas necesitan `MAILPIT_URL`. Cada prueba se registra con una direccion distinta, asi
+que pueden ejecutarse en paralelo sin vaciar el buzon.
